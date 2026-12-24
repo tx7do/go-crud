@@ -15,7 +15,7 @@ require (
 	github.com/tx7do/go-crud/api v0.0.7
 	github.com/tx7do/go-crud/pagination v0.0.16
 	github.com/tx7do/go-crud/vector v0.0.1
-	github.com/tx7do/go-crud/viewer v0.0.7
+	github.com/tx7do/go-crud/viewer v0.0.9
 	github.com/tx7do/go-utils v1.1.40
 	github.com/tx7do/go-utils/mapper v0.0.3
 	github.com/tx7do/go-wind v0.0.2

@@ -32,7 +32,7 @@ type TreePathIDs64 struct {
 
 func (TreePathIDs64) Fields() []ent.Field {
 	return []ent.Field{
-		field.JSON("ancestor_ids", []uint64{}).
+		field.JSON("ancestor_ids", []int64{}).
 			Comment("祖先 ID 列表，按从根到父的顺序; 存储为 JSON 数组").
 			Optional(),
 	}

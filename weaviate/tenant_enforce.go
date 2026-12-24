@@ -52,31 +52,31 @@ func tenantIDFilter(tid int64) *filters.WhereBuilder {
 var errTenantMismatch = errors.PermissionDenied("TENANT_MISMATCH")
 
 // propsTenantID 从对象属性中读取 tenant_id 字段（mixin.TenantID 写入的
-// 整数属性）。字段缺失、类型不符或超出 uint32 范围均视为无租户标识。
+// 整数属性）。字段缺失、类型不符或负值均视为无租户标识。
 // 服务端 JSON 数值为 float64，离线替身/内部路径可能给出整型。
-func propsTenantID(props map[string]any) (uint32, bool) {
+func propsTenantID(props map[string]any) (int64, bool) {
 	v, ok := props["tenant_id"]
 	if !ok || v == nil {
 		return 0, false
 	}
 	switch iv := v.(type) {
 	case float64:
-		if iv < 0 || iv > math.MaxUint32 {
+		if iv < 0 || iv > math.MaxInt64 {
 			return 0, false
 		}
-		return uint32(iv), true
+		return int64(iv), true
 	case int64:
-		if iv < 0 || iv > math.MaxUint32 {
+		if iv < 0 {
 			return 0, false
 		}
-		return uint32(iv), true
-	case int:
-		if iv < 0 || iv > math.MaxUint32 {
-			return 0, false
-		}
-		return uint32(iv), true
-	case uint32:
 		return iv, true
+	case int:
+		if iv < 0 {
+			return 0, false
+		}
+		return int64(iv), true
+	case uint32:
+		return int64(iv), true
 	default:
 		return 0, false
 	}
@@ -104,7 +104,7 @@ func verifyTenantOnProps[ENTITY any](ctx context.Context, props map[string]any) 
 		return nil
 	}
 	tid, ok := propsTenantID(props)
-	if !ok || tid != uint32(dec.TenantID) {
+	if !ok || tid != dec.TenantID {
 		return errTenantMismatch
 	}
 	return nil

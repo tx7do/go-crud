@@ -60,7 +60,7 @@ func TestPayloadFromEntity_Channels(t *testing.T) {
 	assert.False(t, has)
 
 	// 匿名嵌入 mixin 拍平：tenant_id 落入载荷。
-	assert.Equal(t, uint32(11), m["tenant_id"])
+	assert.Equal(t, int64(11), m["tenant_id"])
 }
 
 func TestPayloadFromEntity_NilTenantOmitted(t *testing.T) {

@@ -121,15 +121,11 @@ func nonVectorSpecNames(specs []fieldSpec) []string {
 }
 
 // numericPkColumn 构建数值主键列（查询/删除按主键定位）。
-func numericPkColumn(pk *fieldSpec, ids []uint64) (entity.Column, error) {
+func numericPkColumn(pk *fieldSpec, ids []int64) (entity.Column, error) {
 	if pk.kind != reflect.Int64 {
 		return nil, fmt.Errorf("%w: primary key is not int64", ErrInvalidPointID)
 	}
-	vals := make([]int64, 0, len(ids))
-	for _, id := range ids {
-		vals = append(vals, int64(id))
-	}
-	return entity.NewColumnInt64(pk.name, vals), nil
+	return entity.NewColumnInt64(pk.name, ids), nil
 }
 
 // varcharPkColumn 构建 VarChar 主键列。
@@ -329,9 +325,9 @@ func (r *Repository[DTO, ENTITY]) BatchCreate(ctx context.Context, dtos []*DTO) 
 // ─── 读取 ──────────────────────────────────────────────────────────────────
 
 // Get 按数值主键取回单条记录。
-func (r *Repository[DTO, ENTITY]) Get(ctx context.Context, id uint64) (*DTO, error) {
+func (r *Repository[DTO, ENTITY]) Get(ctx context.Context, id int64) (*DTO, error) {
 	return r.getByPk(ctx, func(pk *fieldSpec) (entity.Column, error) {
-		return numericPkColumn(pk, []uint64{id})
+		return numericPkColumn(pk, []int64{id})
 	})
 }
 
@@ -441,7 +437,7 @@ func (r *Repository[DTO, ENTITY]) QueryByExpr(ctx context.Context, expr string) 
 // DeleteByIDs 按数值主键删除。
 // tenant-scoped 实体在租户业务视图下：先按主键取回、剔除他租户行，再删
 // （按主键直取无过滤表达式，客户端先过滤保证不越权删除）。
-func (r *Repository[DTO, ENTITY]) DeleteByIDs(ctx context.Context, ids []uint64) (int64, error) {
+func (r *Repository[DTO, ENTITY]) DeleteByIDs(ctx context.Context, ids []int64) (int64, error) {
 	if len(ids) == 0 {
 		return 0, nil
 	}

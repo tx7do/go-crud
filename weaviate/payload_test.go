@@ -56,7 +56,7 @@ func TestPropsFromEntity(t *testing.T) {
 	m, err := propsFromEntity(e)
 	require.NoError(t, err)
 
-	assert.Equal(t, uint32(7), m["tenant_id"], "mixin tenant must be flattened into properties")
+	assert.Equal(t, int64(7), m["tenant_id"], "mixin tenant must be flattened into properties")
 	assert.Equal(t, "q", m["renamed"], "tag name overrides field name")
 	assert.Equal(t, "n", m["name"])
 	assert.Equal(t, true, m["flag"])
@@ -90,7 +90,7 @@ func TestEntityFromProps(t *testing.T) {
 	require.NoError(t, entityFromProps(props, &e))
 
 	require.NotNil(t, e.TenantID.TenantID)
-	assert.Equal(t, uint32(7), *e.TenantID.TenantID)
+	assert.Equal(t, int64(7), *e.TenantID.TenantID)
 	assert.Equal(t, "r", e.Rename)
 	assert.Equal(t, "n", e.Name)
 	assert.True(t, e.Flag)

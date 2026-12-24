@@ -266,7 +266,7 @@ func QueryAllChildrenIds[T EntClientInterface](ctx context.Context, entClient *E
 	return childIDs, nil
 }
 
-// QueryAllChildrenIds64 是 QueryAllChildrenIds 的 64 位 ID 变体：parent_id/id 列为 uint64。
+// QueryAllChildrenIds64 是 QueryAllChildrenIds 的 64 位 ID 变体：parent_id/id 列为 int64。
 func QueryAllChildrenIds64[T EntClientInterface](ctx context.Context, entClient *EntClient[T], tableName string, parentID int64) ([]int64, error) {
 	var query string
 	switch entClient.Driver().Dialect() {

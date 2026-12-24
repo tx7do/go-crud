@@ -18,13 +18,13 @@ import (
 
 // 测试用 User DTO（模拟 protobuf 生成的结构）
 type CacheTestUser struct {
-	Id   uint64 `json:"id"`
+	Id   int64  `json:"id"`
 	Name string `json:"name"`
 	Age  int    `json:"age"`
 }
 
 func (u *CacheTestUser) GetId() int64 {
-	return int64(u.Id)
+	return u.Id
 }
 
 // 打开测试数据库
@@ -77,15 +77,15 @@ func TestRepository_WithCache(t *testing.T) {
 
 // gormStubViewer 用于缓存 key 测试的可配置 viewer
 type gormStubViewer struct {
-	userID   uint64
-	tenantID uint64
-	orgID    uint64
+	userID   int64
+	tenantID int64
+	orgID    int64
 	scopes   []viewer.DataScope
 }
 
-func (s gormStubViewer) UserID() uint64                 { return s.userID }
-func (s gormStubViewer) TenantID() uint64               { return s.tenantID }
-func (s gormStubViewer) OrgUnitID() uint64              { return s.orgID }
+func (s gormStubViewer) UserID() int64                  { return s.userID }
+func (s gormStubViewer) TenantID() int64                { return s.tenantID }
+func (s gormStubViewer) OrgUnitID() int64               { return s.orgID }
 func (s gormStubViewer) Permissions() []string          { return nil }
 func (s gormStubViewer) Roles() []string                { return nil }
 func (s gormStubViewer) DataScope() []viewer.DataScope  { return s.scopes }
@@ -312,7 +312,7 @@ func TestRepository_ListWithPagingCache(t *testing.T) {
 	result, err := repo.ListWithPagingCache(ctx, db, req)
 	assert.NoError(t, err)
 	assert.NotNil(t, result)
-	assert.Equal(t, uint64(3), result.Total)
+	assert.Equal(t, int64(3), result.Total)
 	assert.Len(t, result.Items, 3)
 
 	// 配置缓存后
@@ -350,7 +350,7 @@ func TestRepository_CreateWithCache(t *testing.T) {
 	assert.NoError(t, err)
 	assert.NotNil(t, created)
 	assert.Equal(t, "newuser", created.Name)
-	assert.Greater(t, created.Id, uint64(0))
+	assert.Greater(t, created.Id, int64(0))
 }
 
 // TestRepository_UpdateWithCache 测试更新记录并失效缓存

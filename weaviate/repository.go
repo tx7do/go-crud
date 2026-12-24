@@ -205,7 +205,7 @@ func (r *Repository[DTO, ENTITY]) BatchCreate(ctx context.Context, dtos []*DTO) 
 }
 
 // Get 按数值 ID 取回单对象：不支持（对象身份是 UUID 字符串，见 GetByUUID）。
-func (r *Repository[DTO, ENTITY]) Get(ctx context.Context, id uint64) (*DTO, error) {
+func (r *Repository[DTO, ENTITY]) Get(ctx context.Context, id int64) (*DTO, error) {
 	return nil, ErrInvalidRequest
 }
 
@@ -374,7 +374,7 @@ func (r *Repository[DTO, ENTITY]) Exists(ctx context.Context, fb *filters.WhereB
 }
 
 // DeleteByIDs 按数值 ID 删除：不支持（对象身份是 UUID 字符串，见 Get）。
-func (r *Repository[DTO, ENTITY]) DeleteByIDs(ctx context.Context, ids []uint64) (int64, error) {
+func (r *Repository[DTO, ENTITY]) DeleteByIDs(ctx context.Context, ids []int64) (int64, error) {
 	return 0, ErrInvalidRequest
 }
 

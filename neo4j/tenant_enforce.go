@@ -3,7 +3,6 @@ package neo4j
 import (
 	"context"
 	"fmt"
-	"math"
 
 	"github.com/neo4j/neo4j-go-driver/v5/neo4j"
 
@@ -61,8 +60,8 @@ func InjectTenantPredicate[ENTITY any](ctx context.Context, where string, params
 var errTenantMismatch = errors.PermissionDenied("TENANT_MISMATCH")
 
 // nodeTenantID 从节点属性中读取 tenant_id 字段（mixin.TenantID 写入的整数属性）。
-// 字段缺失、类型不符或超出 uint32 范围均视为无租户标识。
-func nodeTenantID(node neo4j.Node) (uint32, bool) {
+// 字段缺失、类型不符或负值均视为无租户标识。
+func nodeTenantID(node neo4j.Node) (int64, bool) {
 	v, ok := node.Props["tenant_id"]
 	if !ok {
 		return 0, false
@@ -71,10 +70,10 @@ func nodeTenantID(node neo4j.Node) (uint32, bool) {
 	if !ok {
 		return 0, false
 	}
-	if iv < 0 || iv > math.MaxUint32 {
+	if iv < 0 {
 		return 0, false
 	}
-	return uint32(iv), true
+	return iv, true
 }
 
 // verifyTenantOnNode 校验按 element id 直取的节点的属性租户与当前 Viewer 一致。
@@ -99,7 +98,7 @@ func verifyTenantOnNode[ENTITY any](ctx context.Context, node neo4j.Node) error 
 		return nil
 	}
 	tid, ok := nodeTenantID(node)
-	if !ok || tid != uint32(dec.TenantID) {
+	if !ok || tid != dec.TenantID {
 		return errTenantMismatch
 	}
 	return nil

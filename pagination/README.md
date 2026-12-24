@@ -820,13 +820,13 @@ PagingRequest (Protobuf)
 import "encoding/base64"
 
 // 简单方式：直接编码 ID
-func generateToken(id uint64) string {
+func generateToken(id int64) string {
     data := []byte(fmt.Sprintf("%d", id))
     return base64.StdEncoding.EncodeToString(data)
 }
 
 // 复杂方式：编码多个字段
-func generateToken(id uint64, createdAt time.Time) string {
+func generateToken(id int64, createdAt time.Time) string {
     data := map[string]any{
         "id":         id,
         "created_at": createdAt.Unix(),

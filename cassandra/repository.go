@@ -203,8 +203,8 @@ func (r *Repository[DTO, ENTITY]) BatchCreate(ctx context.Context, dtos []*DTO) 
 // Get 按数值主键直取单行。
 // 主键直取路径无服务端租户过滤（CQL 主键外 WHERE 需索引），行租户在
 // 客户端校验（不匹配与不存在同构，防存在性泄露）。
-func (r *Repository[DTO, ENTITY]) Get(ctx context.Context, id uint64) (*DTO, error) {
-	return r.getByPK(ctx, any(int64(id)), "")
+func (r *Repository[DTO, ENTITY]) Get(ctx context.Context, id int64) (*DTO, error) {
+	return r.getByPK(ctx, any(id), "")
 }
 
 // GetByUUID 按字符串主键（text/uuid 列）直取单行（租户语义同 Get）。
@@ -374,10 +374,10 @@ func (r *Repository[DTO, ENTITY]) Exists(ctx context.Context, q *Query) (bool, e
 
 // DeleteByIDs 按数值主键删除（先按租户预过滤主键，再按主键删除；
 // 预过滤与删除非原子，语义同 milvus 模块的先过滤后删）。
-func (r *Repository[DTO, ENTITY]) DeleteByIDs(ctx context.Context, ids []uint64) (int64, error) {
+func (r *Repository[DTO, ENTITY]) DeleteByIDs(ctx context.Context, ids []int64) (int64, error) {
 	pks := make([]any, 0, len(ids))
 	for _, id := range ids {
-		pks = append(pks, int64(id))
+		pks = append(pks, id)
 	}
 	return deleteByPKValues(ctx, r, pks)
 }

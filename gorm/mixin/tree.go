@@ -15,7 +15,7 @@ func (m *ParentID) BeforeSave(tx *gorm.DB) (err error)   { return nil }
 
 // ParentID64 是 ParentID 的 64 位 ID 变体，表示父节点 ID（可为空）。
 type ParentID64 struct {
-	ParentID *uint64 `gorm:"column:parent_id;type:bigint unsigned;index" json:"parent_id,omitempty"`
+	ParentID *int64 `gorm:"column:parent_id;type:bigint;index" json:"parent_id,omitempty"`
 }
 
 func (m *ParentID64) BeforeCreate(tx *gorm.DB) (err error) { return nil }

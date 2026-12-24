@@ -61,18 +61,18 @@ import (
 
 // 创建一个简单的 Viewer Context（需要实现 viewer.Context 接口）
 type myViewerContext struct {
-    userID      uint64
-    tenantID    uint64
-    orgUnitID   uint64
+    userID      int64
+    tenantID    int64
+    orgUnitID   int64
     permissions []string
     roles       []string
     dataScopes  []viewer.DataScope
     traceID     string
 }
 
-func (c *myViewerContext) UserID() uint64                 { return c.userID }
-func (c *myViewerContext) TenantID() uint64               { return c.tenantID }
-func (c *myViewerContext) OrgUnitID() uint64              { return c.orgUnitID }
+func (c *myViewerContext) UserID() int64                  { return c.userID }
+func (c *myViewerContext) TenantID() int64                { return c.tenantID }
+func (c *myViewerContext) OrgUnitID() int64               { return c.orgUnitID }
 func (c *myViewerContext) Permissions() []string          { return c.permissions }
 func (c *myViewerContext) Roles() []string                { return c.roles }
 func (c *myViewerContext) DataScope() []viewer.DataScope  { return c.dataScopes }
@@ -100,7 +100,7 @@ vc := &myViewerContext{
     permissions: []string{"read:user", "write:user", "delete:user"},
     roles:       []string{"admin", "manager"},
     dataScopes: []viewer.DataScope{
-        {ScopeType: viewer.ScopeTypeUnit, TargetIDs: []uint64{10, 11, 12}},
+        {ScopeType: viewer.ScopeTypeUnit, TargetIDs: []int64{10, 11, 12}},
     },
     traceID: "trace-12345",
 }
@@ -331,9 +331,9 @@ fmt.Println(vc.ShouldAudit())    // false
 ```go
 type Context interface {
     // 身份标识
-    UserID() uint64      // 当前用户ID
-    TenantID() uint64    // 租户ID
-    OrgUnitID() uint64   // 组织单元ID
+    UserID() int64      // 当前用户ID
+    TenantID() int64    // 租户ID
+    OrgUnitID() int64   // 组织单元ID
     
     // 权限与角色
     Permissions() []string           // 权限列表
@@ -361,7 +361,7 @@ type Context interface {
 ```go
 type DataScope struct {
     ScopeType ScopeType `json:"st,omitempty"`  // 数据权限范围类型
-    TargetIDs []uint64  `json:"ids,omitempty"` // 具体的 ID 集合
+    TargetIDs []int64  `json:"ids,omitempty"` // 具体的 ID 集合
 }
 ```
 
@@ -466,21 +466,21 @@ SELECT * FROM orders WHERE org_unit_id IN (10, 11, 12, 13)
 // 仅本部门
 dataScope := viewer.DataScope{
     ScopeType: viewer.ScopeTypeUnit,
-    TargetIDs: []uint64{10},
+    TargetIDs: []int64{10},
 }
 
 // 本部门及下级（需要提前展开子组织 ID）
 dataScope := viewer.DataScope{
     ScopeType: viewer.ScopeTypeUnit,
-    TargetIDs: []uint64{10, 11, 12, 13},
+    TargetIDs: []int64{10, 11, 12, 13},
 }
 ```
 
 **组织树展开示例：**
 ```go
 // 递归获取所有子组织 ID
-func getAllChildOrgIDs(orgID uint64) []uint64 {
-    ids := []uint64{orgID}
+func getAllChildOrgIDs(orgID int64) []int64 {
+    ids := []int64{orgID}
     children := getChildren(orgID)  // 从数据库或缓存获取子组织
     for _, child := range children {
         ids = append(ids, getAllChildOrgIDs(child.ID)...)
@@ -512,7 +512,7 @@ SELECT * FROM tasks WHERE created_by IN (1001, 1002, 1003)
 ```go
 dataScope := viewer.DataScope{
     ScopeType: viewer.ScopeTypeUser,
-    TargetIDs: []uint64{1001, 1002, 1003},
+    TargetIDs: []int64{1001, 1002, 1003},
 }
 ```
 
@@ -618,7 +618,7 @@ func (r *Repository[DTO, ENTITY]) ListWithPaging(ctx context.Context, req *pagin
     return r.executeList(ctx, req)
 }
 
-func addTenantFilter(expr *paginationV1.FilterExpr, tenantID uint64) *paginationV1.FilterExpr {
+func addTenantFilter(expr *paginationV1.FilterExpr, tenantID int64) *paginationV1.FilterExpr {
     if expr == nil {
         expr = &paginationV1.FilterExpr{}
     }
@@ -672,9 +672,9 @@ dataScopes := []viewer.DataScope{
     // 本人的数据
     {ScopeType: viewer.ScopeTypeSelf},
     // 本部门的数据
-    {ScopeType: viewer.ScopeTypeUnit, TargetIDs: []uint64{10}},
+    {ScopeType: viewer.ScopeTypeUnit, TargetIDs: []int64{10}},
     // 指定协作者的数据
-    {ScopeType: viewer.ScopeTypeUser, TargetIDs: []uint64{1002, 1003}},
+    {ScopeType: viewer.ScopeTypeUser, TargetIDs: []int64{1002, 1003}},
 }
 
 // 生成的 SQL：
@@ -752,9 +752,9 @@ if shouldAudit {
 // 避免每次都查询数据库展开组织树
 var orgTreeCache = sync.Map{}
 
-func getCachedChildOrgIDs(orgID uint64) []uint64 {
+func getCachedChildOrgIDs(orgID int64) []int64 {
     if cached, ok := orgTreeCache.Load(orgID); ok {
-        return cached.([]uint64)
+        return cached.([]int64)
     }
     
     ids := getAllChildOrgIDs(orgID)
@@ -1010,7 +1010,7 @@ func listUsersHandler(repo *gorm.Repository[UserDTO, UserEntity]) http.HandlerFu
 
 ```go
 // SaaS 应用的典型数据范围配置
-func buildSaaSDataScopes(role string, userID, orgUnitID uint64) []viewer.DataScope {
+func buildSaaSDataScopes(role string, userID, orgUnitID int64) []viewer.DataScope {
     switch role {
     case "super_admin":
         // 超级管理员：查看所有数据
@@ -1162,8 +1162,8 @@ ctx := viewer.WithContext(ctx, vc)
 **A:** 需要提前展开组织树，将所有子组织 ID 放入 TargetIDs：
 
 ```go
-func getAllChildOrgIDs(orgID uint64) []uint64 {
-    ids := []uint64{orgID}
+func getAllChildOrgIDs(orgID int64) []int64 {
+    ids := []int64{orgID}
     children := getChildren(orgID)
     for _, child := range children {
         ids = append(ids, getAllChildOrgIDs(child.ID)...)
@@ -1187,7 +1187,7 @@ dataScope := viewer.DataScope{
 ```go
 dataScopes := []viewer.DataScope{
     {ScopeType: viewer.ScopeTypeSelf},  // 本人
-    {ScopeType: viewer.ScopeTypeUnit, TargetIDs: []uint64{10}},  // 本部门
+    {ScopeType: viewer.ScopeTypeUnit, TargetIDs: []int64{10}},  // 本部门
 }
 
 // 生成的 SQL：
@@ -1219,13 +1219,13 @@ if vc.IsPlatformContext() {
 
 ```go
 type mockViewerContext struct {
-    userID   uint64
-    tenantID uint64
+    userID   int64
+    tenantID int64
 }
 
-func (m *mockViewerContext) UserID() uint64                 { return m.userID }
-func (m *mockViewerContext) TenantID() uint64               { return m.tenantID }
-func (m *mockViewerContext) OrgUnitID() uint64              { return 0 }
+func (m *mockViewerContext) UserID() int64                 { return m.userID }
+func (m *mockViewerContext) TenantID() int64               { return m.tenantID }
+func (m *mockViewerContext) OrgUnitID() int64              { return 0 }
 func (m *mockViewerContext) Permissions() []string          { return []string{"read:user"} }
 func (m *mockViewerContext) Roles() []string                { return []string{"admin"} }
 func (m *mockViewerContext) DataScope() []viewer.DataScope  { return nil }

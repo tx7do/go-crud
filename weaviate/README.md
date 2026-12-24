@@ -192,7 +192,7 @@ for _, hit := range res.Hits {
 - **属性类型**：string→text、bool→boolean、有符号整数→int、float→number、
   基本类型切片→对应数组类型；无符号整数实体字段报错（weaviate int 为
   int64，静默截断比报错更糟）；指针字段按元素类型落 schema（mixin 的
-  *uint32 → int）；
+  *int64 → int）；
 - **tenant_id 属性漏声明的坑**：weaviate 会按写入 JSON 值自动推断未声明
   属性的类型（浮点），导致后续 valueInt 过滤被拒——本模块建 schema 时
   显式声明（int）并标记可过滤索引；

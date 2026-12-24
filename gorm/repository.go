@@ -29,8 +29,8 @@ import (
 
 // PagingResult 通用分页返回
 type PagingResult[E any] struct {
-	Items []*E   `json:"items"`
-	Total uint64 `json:"total"`
+	Items []*E  `json:"items"`
+	Total int64 `json:"total"`
 }
 
 // CountOptions 为扩展的计数选项
@@ -257,7 +257,7 @@ func (r *Repository[DTO, ENTITY]) ListWithPaging(ctx context.Context, db *gorm.D
 
 	res := &PagingResult[DTO]{
 		Items: dtos,
-		Total: uint64(total),
+		Total: total,
 	}
 	return res, nil
 }
@@ -366,7 +366,7 @@ func (r *Repository[DTO, ENTITY]) ListWithPagination(ctx context.Context, db *go
 
 	res := &PagingResult[DTO]{
 		Items: dtos,
-		Total: uint64(total),
+		Total: total,
 	}
 	return res, nil
 }

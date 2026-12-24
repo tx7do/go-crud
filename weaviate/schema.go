@@ -177,7 +177,7 @@ func buildClass[ENTITY any](className string, metric vector.DistanceMetric) (*mo
 		}
 		kind := spec.kind
 		if kind == reflect.Pointer {
-			// 指针字段（如 mixin 的 *uint32 租户）按元素类型映射属性；
+			// 指针字段（如 mixin 的 *int64 租户）按元素类型映射属性；
 			// 服务端会按写入 JSON 值自动推断未声明属性的类型（浮点），
 			// 漏声明会让后续 valueInt 过滤被拒，故此处必须显式落 schema。
 			kind = spec.typ.Elem().Kind()
@@ -198,8 +198,8 @@ func buildClass[ENTITY any](className string, metric vector.DistanceMetric) (*mo
 			dt, ok = weaviatePropTypes[kind]
 			if !ok {
 				if isUnsignedKind(kind) {
-					// 指针承载的无符号（如 mixin 的 *uint32 租户）值域含于
-					// int64，映射为 int；裸无符号字段报错而非截断。
+					// 指针承载的无符号值域含于 int64，映射为 int；
+					// 裸无符号字段报错而非截断。
 					if spec.kind != reflect.Pointer {
 						return nil, ErrInvalidRequest
 					}

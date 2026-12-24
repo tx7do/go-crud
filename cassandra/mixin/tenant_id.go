@@ -1,8 +1,6 @@
 package mixin
 
 import (
-	"math"
-
 	"github.com/tx7do/go-crud/viewer"
 )
 
@@ -24,18 +22,18 @@ type TenantID struct {
 }
 
 // GetTenantID 实现 viewer.ScopedModel。
-// int64 → uint32 有损转换：非正数或超出 uint32 范围视为无租户标识。
-func (m *TenantID) GetTenantID() *uint32 {
-	if m.TenantID <= 0 || m.TenantID > math.MaxUint32 {
+// 非正数视为无租户标识；正数原样返回（int64 无截断）。
+func (m *TenantID) GetTenantID() *int64 {
+	if m.TenantID <= 0 {
 		return nil
 	}
-	v := uint32(m.TenantID)
+	v := m.TenantID
 	return &v
 }
 
 // SetTenantID 实现 viewer.ScopedModel，供 Create 路径强制注入。
-func (m *TenantID) SetTenantID(tid uint32) {
-	m.TenantID = int64(tid)
+func (m *TenantID) SetTenantID(tid int64) {
+	m.TenantID = tid
 }
 
 // 接口断言（编译期保证）。

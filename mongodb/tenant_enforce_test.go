@@ -23,14 +23,14 @@ type nonScopedEntity struct {
 }
 
 type testEnforceViewer struct {
-	tid      uint64
+	tid      int64
 	platform bool
 	system   bool
 }
 
-func (v testEnforceViewer) UserID() uint64                 { return 0 }
-func (v testEnforceViewer) TenantID() uint64               { return v.tid }
-func (v testEnforceViewer) OrgUnitID() uint64              { return 0 }
+func (v testEnforceViewer) UserID() int64                  { return 0 }
+func (v testEnforceViewer) TenantID() int64                { return v.tid }
+func (v testEnforceViewer) OrgUnitID() int64               { return 0 }
 func (v testEnforceViewer) Permissions() []string          { return nil }
 func (v testEnforceViewer) Roles() []string                { return nil }
 func (v testEnforceViewer) DataScope() []viewer.DataScope  { return nil }
@@ -53,7 +53,7 @@ func TestInjectTenantFilter_TenantContextInjects(t *testing.T) {
 	if !ok {
 		t.Fatalf("filter not bson.M: %T", filterDoc)
 	}
-	if m["tenant_id"] != uint64(7) {
+	if m["tenant_id"] != int64(7) {
 		t.Errorf("tenant_id must be injected as 7, got %v", m["tenant_id"])
 	}
 }
@@ -102,7 +102,7 @@ func TestEnforceOnScopedInstance_TenantContextSets(t *testing.T) {
 	ctx := viewer.WithContext(context.Background(), testEnforceViewer{tid: 7})
 	var e scopedEntity
 	// 试图预设他租户
-	other := uint32(99)
+	other := int64(99)
 	e.TenantID.SetTenantID(other)
 	if err := viewer.EnforceOnScopedInstance(ctx, &e); err != nil {
 		t.Fatalf("enforce: %v", err)

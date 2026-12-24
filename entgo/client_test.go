@@ -124,9 +124,9 @@ func TestEntClient_Menu(t *testing.T) {
 
 type testContext struct{}
 
-func (testContext) UserID() uint64                 { return 0 }
-func (testContext) TenantID() uint64               { return 1 }
-func (testContext) OrgUnitID() uint64              { return 0 }
+func (testContext) UserID() int64                  { return 0 }
+func (testContext) TenantID() int64                { return 1 }
+func (testContext) OrgUnitID() int64               { return 0 }
 func (testContext) Permissions() []string          { return nil }
 func (testContext) Roles() []string                { return nil }
 func (testContext) DataScope() []viewer.DataScope  { return nil }

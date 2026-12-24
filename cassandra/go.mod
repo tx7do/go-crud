@@ -9,7 +9,7 @@ replace github.com/tx7do/go-crud/viewer => ../viewer
 require (
 	github.com/gocql/gocql v1.7.0
 	github.com/stretchr/testify v1.11.1
-	github.com/tx7do/go-crud/viewer v0.0.7
+	github.com/tx7do/go-crud/viewer v0.0.9
 	github.com/tx7do/go-utils/mapper v0.0.3
 	github.com/tx7do/go-wind v0.0.3
 )

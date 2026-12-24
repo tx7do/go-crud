@@ -50,7 +50,7 @@ func TestRepository_Guards(t *testing.T) {
 	assert.ErrorIs(t, err, ErrClientNotInitialized)
 	_, err = emptyRepo.DeleteByExpr(ctx, "x == 1")
 	assert.ErrorIs(t, err, ErrClientNotInitialized)
-	_, err = emptyRepo.DeleteByIDs(ctx, []uint64{1})
+	_, err = emptyRepo.DeleteByIDs(ctx, []int64{1})
 	assert.ErrorIs(t, err, ErrClientNotInitialized)
 
 	// 空集合名。
@@ -113,7 +113,7 @@ func TestRepository_Guards(t *testing.T) {
 	assert.ErrorIs(t, err, ErrClientNotInitialized)
 	_, err = noCollRepo.DeleteByUUIDs(ctx, []string{"u"})
 	assert.ErrorIs(t, err, ErrInvalidRequest)
-	_, err = noCollRepo.DeleteByIDs(ctx, []uint64{1})
+	_, err = noCollRepo.DeleteByIDs(ctx, []int64{1})
 	assert.ErrorIs(t, err, ErrInvalidRequest)
 	_, err = noCollRepo.GetByUUID(ctx, "u")
 	assert.ErrorIs(t, err, ErrInvalidRequest)
@@ -184,7 +184,7 @@ func TestIntegration_TenantIsolation(t *testing.T) {
 	require.Len(t, created7, 3)
 	for _, dto := range created7 {
 		require.NotNil(t, dto.TenantID.GetTenantID())
-		assert.Equal(t, uint32(7), *dto.TenantID.GetTenantID(), "create must force tenant 7")
+		assert.Equal(t, int64(7), *dto.TenantID.GetTenantID(), "create must force tenant 7")
 	}
 	created8, err := repo.BatchCreate(ctx8, []*itVecEntity{
 		mk(201, "a8", []float32{0, 0, 0, 1}),
@@ -229,7 +229,7 @@ func TestIntegration_TenantIsolation(t *testing.T) {
 	for _, hit := range res.Hits {
 		tid := hit.Value.TenantID.GetTenantID()
 		require.NotNil(t, tid, "hit must carry tenant column")
-		assert.Equal(t, uint32(7), *tid, "search hits must be tenant-7 only")
+		assert.Equal(t, int64(7), *tid, "search hits must be tenant-7 only")
 	}
 	assert.Equal(t, int64(101), res.Hits[0].Value.ID)
 	assert.GreaterOrEqual(t, res.Hits[0].Score, 0.99)
@@ -238,7 +238,7 @@ func TestIntegration_TenantIsolation(t *testing.T) {
 	}
 
 	// 越权删除：租户 7 试图删租户 8 的行 → 客户端先过滤，0 删除、计数不变。
-	deleted, err := repo.DeleteByIDs(ctx7, []uint64{201})
+	deleted, err := repo.DeleteByIDs(ctx7, []int64{201})
 	require.NoError(t, err)
 	assert.Equal(t, int64(0), deleted)
 	n8, err = repo.Count(ctx8, "")
@@ -246,7 +246,7 @@ func TestIntegration_TenantIsolation(t *testing.T) {
 	assert.Equal(t, int64(2), n8)
 
 	// 本租户删除：删自己的行生效。
-	deleted, err = repo.DeleteByIDs(ctx7, []uint64{101})
+	deleted, err = repo.DeleteByIDs(ctx7, []int64{101})
 	require.NoError(t, err)
 	assert.Equal(t, int64(1), deleted)
 	n7, err = repo.Count(ctx7, "")

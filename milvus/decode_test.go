@@ -35,7 +35,7 @@ func TestEntityFromColumns_FillsFlattenedFields(t *testing.T) {
 	assert.Equal(t, float32(1.5), e.Score)
 	// mixin（匿名嵌入）的 tenant_id 一并还原。
 	require.NotNil(t, e.GetTenantID())
-	assert.Equal(t, uint32(7), *e.GetTenantID())
+	assert.Equal(t, int64(7), *e.GetTenantID())
 }
 
 func TestEntityFromColumns_MissingColumnsLeaveZero(t *testing.T) {
@@ -88,7 +88,7 @@ func TestEntityFromColumns_TypeMatrix(t *testing.T) {
 	assert.Equal(t, 6.5, e.F64)
 	assert.Equal(t, "s", e.S)
 	require.NotNil(t, e.GetTenantID())
-	assert.Equal(t, uint32(7), *e.GetTenantID())
+	assert.Equal(t, int64(7), *e.GetTenantID())
 
 	// 向量字段不回读（无对应列，且解码器跳过向量映射）。
 	assert.Nil(t, e.Emb)

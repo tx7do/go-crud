@@ -14,5 +14,5 @@ func TestTenantID_RoundTrip(t *testing.T) {
 	m.SetTenantID(7)
 	got := m.GetTenantID()
 	require.NotNil(t, got)
-	assert.Equal(t, uint32(7), *got)
+	assert.Equal(t, int64(7), *got)
 }

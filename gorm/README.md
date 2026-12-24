@@ -28,7 +28,7 @@ go get github.com/tx7do/go-crud/gorm
 
 ```go
 type UserEntity struct {
-    ID   uint64 `gorm:"primaryKey;autoIncrement"`
+    ID   int64 `gorm:"primaryKey;autoIncrement"`
     Name string `gorm:"column:name;type:varchar(100)"`
     Age  int    `gorm:"column:age"`
     Email string `gorm:"column:email;type:varchar(200)"`
@@ -49,7 +49,7 @@ package user;
 option go_package = "github.com/example/user;user";
 
 message User {
-  uint64 id = 1;
+  int64 id = 1;
   string name = 2;
   int32 age = 3;
   string email = 4;
@@ -294,7 +294,7 @@ client, err := gorm.NewClient(
 
 ```go
 type UserModel struct {
-    ID   uint64 `gorm:"primaryKey"`
+    ID   int64 `gorm:"primaryKey"`
     Name string
 }
 

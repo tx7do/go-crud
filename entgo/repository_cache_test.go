@@ -15,15 +15,15 @@ import (
 
 // stubViewer 用于测试的可配置 viewer 上下文
 type stubViewer struct {
-	userID   uint64
-	tenantID uint64
-	orgID    uint64
+	userID   int64
+	tenantID int64
+	orgID    int64
 	scopes   []viewer.DataScope
 }
 
-func (s stubViewer) UserID() uint64                 { return s.userID }
-func (s stubViewer) TenantID() uint64               { return s.tenantID }
-func (s stubViewer) OrgUnitID() uint64              { return s.orgID }
+func (s stubViewer) UserID() int64                  { return s.userID }
+func (s stubViewer) TenantID() int64                { return s.tenantID }
+func (s stubViewer) OrgUnitID() int64               { return s.orgID }
 func (s stubViewer) Permissions() []string          { return nil }
 func (s stubViewer) Roles() []string                { return nil }
 func (s stubViewer) DataScope() []viewer.DataScope  { return s.scopes }

@@ -209,12 +209,12 @@ func InjectTenantWhereIntoBuilder[ENTITY any](ctx context.Context, builder any) 
 	if !dec.Enforce {
 		return nil
 	}
-	return injectTenantWhereReflect(builder, uint64(dec.TenantID))
+	return injectTenantWhereReflect(builder, dec.TenantID)
 }
 
 // injectTenantWhereReflect 是 InjectTenantWhereIntoBuilder 的反射核心，
 // 与 TenantPrivacy.injectTenantWhere 同构，区别仅在于目标对象不是 ent.Query。
-func injectTenantWhereReflect(builder any, tenantID uint64) error {
+func injectTenantWhereReflect(builder any, tenantID int64) error {
 	if builder == nil {
 		return nil
 	}

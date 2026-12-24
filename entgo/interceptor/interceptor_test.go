@@ -35,13 +35,13 @@ func (f *fakeQuery) Limit(n int)               { v := n; f.limit = &v }
 
 // stubViewer is a configurable viewer.Context.
 type stubViewer struct {
-	tid    uint64
+	tid    int64
 	system bool
 }
 
-func (s *stubViewer) UserID() uint64                { return 0 }
-func (s *stubViewer) TenantID() uint64              { return s.tid }
-func (s *stubViewer) OrgUnitID() uint64             { return 0 }
+func (s *stubViewer) UserID() int64                 { return 0 }
+func (s *stubViewer) TenantID() int64               { return s.tid }
+func (s *stubViewer) OrgUnitID() int64              { return 0 }
 func (s *stubViewer) Permissions() []string         { return nil }
 func (s *stubViewer) Roles() []string               { return nil }
 func (s *stubViewer) DataScope() []viewer.DataScope { return nil }
@@ -54,7 +54,7 @@ func (s *stubViewer) IsTenantContext() bool   { return s.tid > 0 }
 func (s *stubViewer) IsSystemContext() bool   { return s.system }
 func (s *stubViewer) ShouldAudit() bool       { return false }
 
-func tenantCtx(tid uint64) context.Context {
+func tenantCtx(tid int64) context.Context {
 	return viewer.WithContext(context.Background(), &stubViewer{tid: tid})
 }
 
@@ -108,8 +108,8 @@ func TestInjectTenantWhere_NamedPredicateType(t *testing.T) {
 	if len(args) != 1 {
 		t.Fatalf("expected 1 bound arg, got %v", args)
 	}
-	if v, ok := args[0].(uint64); !ok || v != 7 {
-		t.Errorf("bound arg = %v (%T), want uint64(7)", args[0], args[0])
+	if v, ok := args[0].(int64); !ok || v != 7 {
+		t.Errorf("bound arg = %v (%T), want int64(7)", args[0], args[0])
 	}
 }
 
@@ -250,8 +250,8 @@ func TestTenantInterceptor_TenantContextInjectsPredicate(t *testing.T) {
 	if !strings.Contains(query, "tenant_id") {
 		t.Errorf("injected SQL must reference tenant_id, got %q", query)
 	}
-	if len(args) != 1 || args[0] != uint64(42) {
-		t.Errorf("bound args = %v, want [uint64(42)]", args)
+	if len(args) != 1 || args[0] != int64(42) {
+		t.Errorf("bound args = %v, want [int64(42)]", args)
 	}
 }
 

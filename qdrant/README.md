@@ -50,14 +50,14 @@ import (
 // vector.Float32Vector 字段成为向量；其余导出字段进入载荷。
 // 嵌入 mixin.TenantID 即启用租户隔离（载荷字段 tenant_id）。
 type DocEntity struct {
-	ID      uint64
+	ID      int64
 	Title   string
 	Emb     []float32
 	mixin.TenantID
 }
 
 type DocDTO struct {
-	ID    uint64
+	ID    int64
 	Title string
 }
 ```

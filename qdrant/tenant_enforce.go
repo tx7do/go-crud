@@ -2,7 +2,6 @@ package qdrant
 
 import (
 	"context"
-	"math"
 
 	qdrant "github.com/qdrant/go-client/qdrant"
 
@@ -50,8 +49,8 @@ func InjectTenantFilterIntoQdrantFilter[ENTITY any](ctx context.Context, filter 
 var errTenantMismatch = errors.PermissionDenied("TENANT_MISMATCH")
 
 // payloadTenantID 从载荷中读取 tenant_id 字段（mixin.TenantID 写入的整数载荷）。
-// 字段缺失、类型不符或超出 uint32 范围均视为无租户标识。
-func payloadTenantID(payload map[string]*qdrant.Value) (uint32, bool) {
+// 字段缺失、类型不符或负值均视为无租户标识。
+func payloadTenantID(payload map[string]*qdrant.Value) (int64, bool) {
 	v, ok := payload["tenant_id"]
 	if !ok || v == nil || v.Kind == nil {
 		return 0, false
@@ -60,10 +59,10 @@ func payloadTenantID(payload map[string]*qdrant.Value) (uint32, bool) {
 	if !ok {
 		return 0, false
 	}
-	if iv.IntegerValue < 0 || iv.IntegerValue > math.MaxUint32 {
+	if iv.IntegerValue < 0 {
 		return 0, false
 	}
-	return uint32(iv.IntegerValue), true
+	return iv.IntegerValue, true
 }
 
 // verifyTenantOnPayload 校验按 ID 直接取回的点的载荷租户与当前 Viewer 一致。
@@ -87,7 +86,7 @@ func verifyTenantOnPayload[ENTITY any](ctx context.Context, payload map[string]*
 		return nil
 	}
 	tid, ok := payloadTenantID(payload)
-	if !ok || tid != uint32(dec.TenantID) {
+	if !ok || tid != dec.TenantID {
 		return errTenantMismatch
 	}
 	return nil

@@ -10,10 +10,11 @@ import (
 
 type TenantID[IDT uint32 | int64 | uint64] struct{ mixin.Schema }
 
-// Fields 按泛型参数决定 tenant_id 列的宽度：uint32→field.Uint32，uint64→field.Uint64。
+// Fields 按泛型参数决定 tenant_id 列的宽度：uint32→field.Uint32，int64→field.Int64，uint64→field.Uint64。
 func (TenantID[IDT]) Fields() []ent.Field {
 	var zero IDT
-	if _, isI64 := any(zero).(int64); isI64 {
+	switch any(zero).(type) {
+	case int64:
 		return []ent.Field{
 			field.Int64("tenant_id").
 				Comment("租户ID").
@@ -22,14 +23,24 @@ func (TenantID[IDT]) Fields() []ent.Field {
 				Nillable().
 				Optional(),
 		}
-	}
-	return []ent.Field{
-		field.Uint32("tenant_id").
-			Comment("租户ID").
-			Immutable().
-			Default(0).
-			Nillable().
-			Optional(),
+	case uint64:
+		return []ent.Field{
+			field.Uint64("tenant_id").
+				Comment("租户ID").
+				Immutable().
+				Default(0).
+				Nillable().
+				Optional(),
+		}
+	default:
+		return []ent.Field{
+			field.Uint32("tenant_id").
+				Comment("租户ID").
+				Immutable().
+				Default(0).
+				Nillable().
+				Optional(),
+		}
 	}
 }
 

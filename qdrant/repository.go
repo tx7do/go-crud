@@ -139,8 +139,8 @@ func (r *Repository[DTO, ENTITY]) BatchCreate(ctx context.Context, dtos []*DTO) 
 }
 
 // Get 按数值点 ID 取回单点。
-func (r *Repository[DTO, ENTITY]) Get(ctx context.Context, id uint64) (*DTO, error) {
-	return r.get(ctx, qdrant.NewIDNum(id))
+func (r *Repository[DTO, ENTITY]) Get(ctx context.Context, id int64) (*DTO, error) {
+	return r.get(ctx, qdrant.NewIDNum(uint64(id)))
 }
 
 // GetByUUID 按 UUID 点 ID 取回单点。
@@ -193,10 +193,10 @@ func (r *Repository[DTO, ENTITY]) get(ctx context.Context, pid *qdrant.PointId) 
 // DeleteByIDs 按数值点 ID 删除。
 // tenant-scoped 实体在租户业务视图下：先按 ID 取回、剔除他租户点，再删
 // （GetPoints 协议无 Filter，无法服务端过滤，客户端先过滤保证不越权删除）。
-func (r *Repository[DTO, ENTITY]) DeleteByIDs(ctx context.Context, ids []uint64) (int64, error) {
+func (r *Repository[DTO, ENTITY]) DeleteByIDs(ctx context.Context, ids []int64) (int64, error) {
 	pids := make([]*qdrant.PointId, 0, len(ids))
 	for _, id := range ids {
-		pids = append(pids, qdrant.NewIDNum(id))
+		pids = append(pids, qdrant.NewIDNum(uint64(id)))
 	}
 	return r.deleteByPointIDs(ctx, pids)
 }
@@ -251,7 +251,7 @@ func (r *Repository[DTO, ENTITY]) deleteByPointIDs(ctx context.Context, pids []*
 }
 
 // tenantFilterPointIDs 取回候选点并剔除不属于当前租户的点 ID。
-func (r *Repository[DTO, ENTITY]) tenantFilterPointIDs(ctx context.Context, pids []*qdrant.PointId, tenantID uint64) ([]*qdrant.PointId, error) {
+func (r *Repository[DTO, ENTITY]) tenantFilterPointIDs(ctx context.Context, pids []*qdrant.PointId, tenantID int64) ([]*qdrant.PointId, error) {
 	pts, err := r.client.cli.Get(ctx, &qdrant.GetPoints{
 		CollectionName: r.collection,
 		Ids:            pids,
@@ -266,7 +266,7 @@ func (r *Repository[DTO, ENTITY]) tenantFilterPointIDs(ctx context.Context, pids
 		if pt == nil {
 			continue
 		}
-		if tid, ok := payloadTenantID(pt.Payload); ok && tid == uint32(tenantID) {
+		if tid, ok := payloadTenantID(pt.Payload); ok && tid == tenantID {
 			out = append(out, pt.Id)
 		}
 	}

@@ -88,7 +88,7 @@ func TestRepository_Guards(t *testing.T) {
 	// 数值 ID 通道不存在（element id 为字符串）。
 	_, err = repo.Get(ctx, 1)
 	assert.ErrorIs(t, err, ErrInvalidRequest)
-	_, err = repo.DeleteByIDs(ctx, []uint64{1})
+	_, err = repo.DeleteByIDs(ctx, []int64{1})
 	assert.ErrorIs(t, err, ErrInvalidRequest)
 
 	// DeleteByWhere 必须显式给出 WHERE（nil 与空串），防误删全标签。
@@ -171,7 +171,7 @@ func TestIntegration_TenantIsolation(t *testing.T) {
 	for _, dto := range created7 {
 		require.NotEmpty(t, dto.UUID, "created nodes must carry back their element ids")
 		require.NotNil(t, dto.TenantID.GetTenantID())
-		assert.Equal(t, uint32(7), *dto.TenantID.GetTenantID(), "create must force tenant 7")
+		assert.Equal(t, int64(7), *dto.TenantID.GetTenantID(), "create must force tenant 7")
 		assert.Equal(t, []string{"t"}, dto.Tags, "list channel must round-trip")
 	}
 	created8, err := repo.BatchCreate(ctx8, []*itEntity{
@@ -196,7 +196,7 @@ func TestIntegration_TenantIsolation(t *testing.T) {
 	for _, r := range rows7 {
 		tid := r.TenantID.GetTenantID()
 		require.NotNil(t, tid, "rows must carry tenant payload")
-		assert.Equal(t, uint32(7), *tid, "rows must be tenant-7 only")
+		assert.Equal(t, int64(7), *tid, "rows must be tenant-7 only")
 		assert.Equal(t, []string{"t"}, r.Tags)
 		assert.GreaterOrEqual(t, r.Age, int64(71), "age channel present")
 		assert.LessOrEqual(t, r.Age, int64(73), "age channel present")

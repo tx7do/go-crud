@@ -290,7 +290,7 @@ func TestFakeClient_Create_TenantForced(t *testing.T) {
 	// EnforceOnScopedInstance 强制覆盖的 tenant_id 随列写入。
 	tid := created.TenantID.GetTenantID()
 	require.NotNil(t, tid)
-	assert.Equal(t, uint32(7), *tid)
+	assert.Equal(t, int64(7), *tid)
 
 	// 单次 Upsert；列集与 schema 字段一一对应（四列）。
 	require.Len(t, fc.upsertCols, 1)
@@ -327,7 +327,7 @@ func TestFakeClient_BatchCreate_SingleUpsert(t *testing.T) {
 	for _, dto := range created {
 		tid := dto.TenantID.GetTenantID()
 		require.NotNil(t, tid)
-		assert.Equal(t, uint32(7), *tid)
+		assert.Equal(t, int64(7), *tid)
 	}
 
 	// 批量实体合并为单次 Upsert，各列承载两行。
@@ -512,7 +512,7 @@ func TestFakeClient_DeleteByIDs_TenantFilter(t *testing.T) {
 		entity.NewColumnInt64("ID", []int64{101, 201}),
 		entity.NewColumnInt64("tenant_id", []int64{7, 8}),
 	}
-	n, err := repo.DeleteByIDs(fcCtx7, []uint64{101, 201})
+	n, err := repo.DeleteByIDs(fcCtx7, []int64{101, 201})
 	require.NoError(t, err)
 	assert.Equal(t, int64(1), n)
 	assert.Equal(t, 1, fc.deletePkCalls)
@@ -526,7 +526,7 @@ func TestFakeClient_DeleteByIDs_TenantFilter(t *testing.T) {
 		entity.NewColumnInt64("ID", []int64{201}),
 		entity.NewColumnInt64("tenant_id", []int64{8}),
 	}
-	n, err = repo2.DeleteByIDs(fcCtx7, []uint64{201})
+	n, err = repo2.DeleteByIDs(fcCtx7, []int64{201})
 	require.NoError(t, err)
 	assert.Equal(t, int64(0), n)
 	assert.Equal(t, 0, fc2.deletePkCalls)
@@ -537,7 +537,7 @@ func TestFakeClient_DeleteByIDs_TenantFilter(t *testing.T) {
 		entity.NewColumnInt64("ID", []int64{101, 201}),
 		entity.NewColumnInt64("tenant_id", []int64{7, 8}),
 	}
-	n, err = repo3.DeleteByIDs(fcCtxPlatform, []uint64{101, 201})
+	n, err = repo3.DeleteByIDs(fcCtxPlatform, []int64{101, 201})
 	require.NoError(t, err)
 	assert.Equal(t, int64(2), n)
 	dc3, ok := fc3.deletePkCol.(*entity.ColumnInt64)
@@ -547,7 +547,7 @@ func TestFakeClient_DeleteByIDs_TenantFilter(t *testing.T) {
 	// 非 tenant-scoped：无过滤，直接删除。
 	fc4, repo4 := newFakeRepo[fcPlainEntity](t)
 	fc4.pkRows = client.ResultSet{entity.NewColumnInt64("ID", []int64{1})}
-	n, err = repo4.DeleteByIDs(context.Background(), []uint64{1})
+	n, err = repo4.DeleteByIDs(context.Background(), []int64{1})
 	require.NoError(t, err)
 	assert.Equal(t, int64(1), n)
 }
@@ -808,7 +808,7 @@ func TestFakeClient_Get_EmptyResult(t *testing.T) {
 func TestFakeClient_DeleteErrorWraps(t *testing.T) {
 	fc, repo := newFakeRepo[fcEntity](t)
 	fc.pkQueryErr = errors.New("rpc boom")
-	_, err := repo.DeleteByIDs(fcCtx7, []uint64{1})
+	_, err := repo.DeleteByIDs(fcCtx7, []int64{1})
 	assert.ErrorIs(t, err, ErrQueryFailed)
 
 	fc2, repo2 := newFakeRepo[fcEntity](t)
@@ -817,7 +817,7 @@ func TestFakeClient_DeleteErrorWraps(t *testing.T) {
 		entity.NewColumnInt64("tenant_id", []int64{7}),
 	}
 	fc2.deletePkErr = errors.New("rpc boom")
-	_, err = repo2.DeleteByIDs(fcCtx7, []uint64{1})
+	_, err = repo2.DeleteByIDs(fcCtx7, []int64{1})
 	assert.ErrorIs(t, err, ErrDeleteFailed)
 
 	fc3, repo3 := newFakeRepo[fcEntity](t)
@@ -843,7 +843,7 @@ func TestFakeClient_DeleteShortCircuits(t *testing.T) {
 func TestFakeClient_DeleteByIDs_MissingPkColumn(t *testing.T) {
 	fc, repo := newFakeRepo[fcEntity](t)
 	fc.pkRows = client.ResultSet{entity.NewColumnInt64("tenant_id", []int64{7})}
-	n, err := repo.DeleteByIDs(fcCtx7, []uint64{1})
+	n, err := repo.DeleteByIDs(fcCtx7, []int64{1})
 	require.NoError(t, err)
 	assert.Equal(t, int64(0), n)
 	assert.Equal(t, 0, fc.deletePkCalls)

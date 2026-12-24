@@ -24,14 +24,14 @@ type nonScopedEntity struct {
 }
 
 type testEnforceViewer struct {
-	tid      uint64
+	tid      int64
 	platform bool
 	system   bool
 }
 
-func (v testEnforceViewer) UserID() uint64                 { return 0 }
-func (v testEnforceViewer) TenantID() uint64               { return v.tid }
-func (v testEnforceViewer) OrgUnitID() uint64              { return 0 }
+func (v testEnforceViewer) UserID() int64                  { return 0 }
+func (v testEnforceViewer) TenantID() int64                { return v.tid }
+func (v testEnforceViewer) OrgUnitID() int64               { return 0 }
 func (v testEnforceViewer) Permissions() []string          { return nil }
 func (v testEnforceViewer) Roles() []string                { return nil }
 func (v testEnforceViewer) DataScope() []viewer.DataScope  { return nil }
@@ -110,7 +110,7 @@ func TestInjectTenantPredicate_ParamCollision(t *testing.T) {
 func TestNodeTenantID(t *testing.T) {
 	tid, found := nodeTenantID(neo4j.Node{Props: map[string]any{"tenant_id": int64(7)}})
 	assert.True(t, found)
-	assert.Equal(t, uint32(7), tid)
+	assert.Equal(t, int64(7), tid)
 
 	_, found = nodeTenantID(neo4j.Node{Props: map[string]any{"tenant_id": "not-an-int"}})
 	assert.False(t, found)
@@ -118,8 +118,9 @@ func TestNodeTenantID(t *testing.T) {
 	_, found = nodeTenantID(neo4j.Node{Props: map[string]any{"tenant_id": int64(-1)}})
 	assert.False(t, found)
 
-	_, found = nodeTenantID(neo4j.Node{Props: map[string]any{"tenant_id": int64(1) << 40}})
-	assert.False(t, found)
+	tid, found = nodeTenantID(neo4j.Node{Props: map[string]any{"tenant_id": int64(1) << 40}})
+	assert.True(t, found)
+	assert.Equal(t, int64(1)<<40, tid)
 
 	_, found = nodeTenantID(neo4j.Node{Props: map[string]any{"name": "x"}})
 	assert.False(t, found)
@@ -174,12 +175,12 @@ func TestVerifyTenantOnNode_MissingViewerFailClosed(t *testing.T) {
 func TestEnforceOnScopedInstance_TenantContextSets(t *testing.T) {
 	ctx := viewer.WithContext(context.Background(), testEnforceViewer{tid: 7})
 	var e scopedEntity
-	other := uint32(99)
+	other := int64(99)
 	e.SetTenantID(other)
 	require.NoError(t, viewer.EnforceOnScopedInstance(ctx, &e))
 	got := e.GetTenantID()
 	require.NotNil(t, got)
-	assert.Equal(t, uint32(7), *got)
+	assert.Equal(t, int64(7), *got)
 }
 
 // TestEnforceOnScopedInstance_MissingViewerFailClosed 缺身份报错。

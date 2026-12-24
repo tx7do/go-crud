@@ -17,14 +17,14 @@ import (
 
 // mutationTestViewer 实现 viewer.Context，可配置租户/平台/系统身份。
 type mutationTestViewer struct {
-	tid      uint64
+	tid      int64
 	platform bool
 	system   bool
 }
 
-func (s *mutationTestViewer) UserID() uint64                 { return 0 }
-func (s *mutationTestViewer) TenantID() uint64               { return s.tid }
-func (s *mutationTestViewer) OrgUnitID() uint64              { return 0 }
+func (s *mutationTestViewer) UserID() int64                  { return 0 }
+func (s *mutationTestViewer) TenantID() int64                { return s.tid }
+func (s *mutationTestViewer) OrgUnitID() int64               { return 0 }
 func (s *mutationTestViewer) Permissions() []string          { return nil }
 func (s *mutationTestViewer) Roles() []string                { return nil }
 func (s *mutationTestViewer) DataScope() []viewer.DataScope  { return nil }
@@ -35,7 +35,7 @@ func (s *mutationTestViewer) IsTenantContext() bool          { return s.tid > 0 
 func (s *mutationTestViewer) IsSystemContext() bool          { return s.system }
 func (s *mutationTestViewer) ShouldAudit() bool              { return false }
 
-func viewerCtx(tid uint64) context.Context {
+func viewerCtx(tid int64) context.Context {
 	return viewer.WithContext(context.Background(), &mutationTestViewer{tid: tid})
 }
 
@@ -57,7 +57,7 @@ func newMutationTestClient(t *testing.T) *ent.Client {
 
 // seedTenantUsers 以租户 tid 的身份创建用户（走 EvalMutation Create 分支，
 // tenant_id 被强制覆盖为 tid），返回创建的实体。
-func seedTenantUsers(t *testing.T, cli *ent.Client, tid uint64, names ...string) []*ent.User {
+func seedTenantUsers(t *testing.T, cli *ent.Client, tid int64, names ...string) []*ent.User {
 	t.Helper()
 	ctx := viewerCtx(tid)
 	users := make([]*ent.User, 0, len(names))
@@ -72,7 +72,7 @@ func seedTenantUsers(t *testing.T, cli *ent.Client, tid uint64, names ...string)
 }
 
 // countNames 查询指定租户可见的用户名集合（经查询侧租户谓词）。
-func countNames(t *testing.T, cli *ent.Client, tid uint64) map[string]bool {
+func countNames(t *testing.T, cli *ent.Client, tid int64) map[string]bool {
 	t.Helper()
 	names, err := cli.User.Query().Select(user.FieldName).Strings(viewerCtx(tid))
 	if err != nil {

@@ -19,7 +19,7 @@ import (
 //   - 租户业务视图 → 注入 tenant_id == tid 并与调用方已有表达式 AND 合并
 //
 // 仅当 ENTITY 类型实现 viewer.ScopedModel（嵌入 mixin.TenantID）才注入。
-// 租户值经 strconv.FormatUint 数值化，无注入面。
+// 租户值经 strconv.FormatInt 数值化，无注入面。
 func InjectTenantFilterIntoExpr[ENTITY any](ctx context.Context, expr string) (string, error) {
 	if !viewer.IsTenantScopedType[ENTITY]() {
 		return expr, nil
@@ -31,7 +31,7 @@ func InjectTenantFilterIntoExpr[ENTITY any](ctx context.Context, expr string) (s
 	if !dec.Enforce {
 		return expr, nil
 	}
-	tenantPred := "tenant_id == " + strconv.FormatUint(dec.TenantID, 10)
+	tenantPred := "tenant_id == " + strconv.FormatInt(dec.TenantID, 10)
 	if strings.TrimSpace(expr) == "" {
 		return tenantPred, nil
 	}

@@ -26,8 +26,8 @@ func (s *stubUpdateBuilder) Where(ps ...func(*sql.Selector)) *stubUpdateBuilder 
 // 以下两个方法令 *stubUpdateBuilder 实现 viewer.ScopedModel，使类型门控
 // (IsTenantScopedType) 判定为 tenant-scoped，从而让注入测试走到
 // injectTenantWhereReflect。仅用于测试，无实际 tenant 语义。
-func (s *stubUpdateBuilder) GetTenantID() *uint32 { return nil }
-func (s *stubUpdateBuilder) SetTenantID(uint32)   {}
+func (s *stubUpdateBuilder) GetTenantID() *int64 { return nil }
+func (s *stubUpdateBuilder) SetTenantID(int64)   {}
 
 // badSigBuilder 实现 viewer.ScopedModel（通过类型门控），但其 Where 签名
 // 与预期的 Where(...func(*sql.Selector)) 不符。用于验证
@@ -35,20 +35,20 @@ func (s *stubUpdateBuilder) SetTenantID(uint32)   {}
 // 这是 B.10 的核心：ent 升级若改了 Where 签名，注入必须报错而非放过。
 type badSigBuilder struct{}
 
-func (*badSigBuilder) Where(int) int        { return 0 } // 非变参、参数类型不符
-func (*badSigBuilder) GetTenantID() *uint32 { return nil }
-func (*badSigBuilder) SetTenantID(uint32)   {}
+func (*badSigBuilder) Where(int) int       { return 0 } // 非变参、参数类型不符
+func (*badSigBuilder) GetTenantID() *int64 { return nil }
+func (*badSigBuilder) SetTenantID(int64)   {}
 
 // stubQueryViewer 实现 viewer.Context，可配置 tenant/platform/system。
 type stubQueryViewer struct {
-	tid      uint64
+	tid      int64
 	platform bool
 	system   bool
 }
 
-func (s *stubQueryViewer) UserID() uint64                 { return 0 }
-func (s *stubQueryViewer) TenantID() uint64               { return s.tid }
-func (s *stubQueryViewer) OrgUnitID() uint64              { return 0 }
+func (s *stubQueryViewer) UserID() int64                  { return 0 }
+func (s *stubQueryViewer) TenantID() int64                { return s.tid }
+func (s *stubQueryViewer) OrgUnitID() int64               { return 0 }
 func (s *stubQueryViewer) Permissions() []string          { return nil }
 func (s *stubQueryViewer) Roles() []string                { return nil }
 func (s *stubQueryViewer) DataScope() []viewer.DataScope  { return nil }

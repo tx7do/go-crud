@@ -24,14 +24,14 @@ type nonScopedEntity struct {
 }
 
 type testEnforceViewer struct {
-	tid      uint64
+	tid      int64
 	platform bool
 	system   bool
 }
 
-func (v testEnforceViewer) UserID() uint64                 { return 0 }
-func (v testEnforceViewer) TenantID() uint64               { return v.tid }
-func (v testEnforceViewer) OrgUnitID() uint64              { return 0 }
+func (v testEnforceViewer) UserID() int64                  { return 0 }
+func (v testEnforceViewer) TenantID() int64                { return v.tid }
+func (v testEnforceViewer) OrgUnitID() int64               { return 0 }
 func (v testEnforceViewer) Permissions() []string          { return nil }
 func (v testEnforceViewer) Roles() []string                { return nil }
 func (v testEnforceViewer) DataScope() []viewer.DataScope  { return nil }
@@ -97,19 +97,19 @@ func TestInjectTenantFilter_NonScopedSkips(t *testing.T) {
 func TestPropsTenantID(t *testing.T) {
 	tid, found := propsTenantID(map[string]any{"tenant_id": float64(7)})
 	assert.True(t, found)
-	assert.Equal(t, uint32(7), tid)
+	assert.Equal(t, int64(7), tid)
 
 	tid, found = propsTenantID(map[string]any{"tenant_id": int64(7)})
 	assert.True(t, found)
-	assert.Equal(t, uint32(7), tid)
+	assert.Equal(t, int64(7), tid)
 
 	tid, found = propsTenantID(map[string]any{"tenant_id": 7})
 	assert.True(t, found)
-	assert.Equal(t, uint32(7), tid)
+	assert.Equal(t, int64(7), tid)
 
 	tid, found = propsTenantID(map[string]any{"tenant_id": uint32(7)})
 	assert.True(t, found)
-	assert.Equal(t, uint32(7), tid)
+	assert.Equal(t, int64(7), tid)
 
 	_, found = propsTenantID(map[string]any{"tenant_id": "not-an-int"})
 	assert.False(t, found)
@@ -117,8 +117,9 @@ func TestPropsTenantID(t *testing.T) {
 	_, found = propsTenantID(map[string]any{"tenant_id": -1.0})
 	assert.False(t, found)
 
-	_, found = propsTenantID(map[string]any{"tenant_id": float64(1) * 1099511627776}) // ≈1<<40，超 uint32
-	assert.False(t, found)
+	tid, found = propsTenantID(map[string]any{"tenant_id": float64(1) * 1099511627776}) // 1<<40
+	assert.True(t, found)
+	assert.Equal(t, int64(1)<<40, tid)
 
 	_, found = propsTenantID(map[string]any{"title": "x"})
 	assert.False(t, found)
@@ -171,12 +172,12 @@ func TestVerifyTenantOnProps_MissingViewerFailClosed(t *testing.T) {
 func TestEnforceOnScopedInstance_TenantContextSets(t *testing.T) {
 	ctx := viewer.WithContext(context.Background(), testEnforceViewer{tid: 7})
 	var e scopedEntity
-	other := uint32(99)
+	other := int64(99)
 	e.SetTenantID(other)
 	require.NoError(t, viewer.EnforceOnScopedInstance(ctx, &e))
 	got := e.GetTenantID()
 	require.NotNil(t, got)
-	assert.Equal(t, uint32(7), *got)
+	assert.Equal(t, int64(7), *got)
 }
 
 // TestEnforceOnScopedInstance_MissingViewerFailClosed 缺身份报错。

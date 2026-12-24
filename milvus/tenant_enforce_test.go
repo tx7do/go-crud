@@ -2,7 +2,6 @@ package milvus
 
 import (
 	"context"
-	"math"
 	"testing"
 
 	"github.com/milvus-io/milvus-sdk-go/v2/client"
@@ -26,14 +25,14 @@ type nonScopedEntity struct {
 }
 
 type testEnforceViewer struct {
-	tid      uint64
+	tid      int64
 	platform bool
 	system   bool
 }
 
-func (v testEnforceViewer) UserID() uint64                 { return 0 }
-func (v testEnforceViewer) TenantID() uint64               { return v.tid }
-func (v testEnforceViewer) OrgUnitID() uint64              { return 0 }
+func (v testEnforceViewer) UserID() int64                  { return 0 }
+func (v testEnforceViewer) TenantID() int64                { return v.tid }
+func (v testEnforceViewer) OrgUnitID() int64               { return 0 }
 func (v testEnforceViewer) Permissions() []string          { return nil }
 func (v testEnforceViewer) Roles() []string                { return nil }
 func (v testEnforceViewer) DataScope() []viewer.DataScope  { return nil }
@@ -149,7 +148,7 @@ func TestEnforceOnScopedInstance_TenantContextSets(t *testing.T) {
 	require.NoError(t, viewer.EnforceOnScopedInstance(ctx, &e))
 	got := e.GetTenantID()
 	require.NotNil(t, got)
-	assert.Equal(t, uint32(7), *got)
+	assert.Equal(t, int64(7), *got)
 }
 
 // TestEnforceOnScopedInstance_MissingViewerFailClosed 缺身份报错。
@@ -158,21 +157,18 @@ func TestEnforceOnScopedInstance_MissingViewerFailClosed(t *testing.T) {
 	assert.ErrorIs(t, viewer.EnforceOnScopedInstance(context.Background(), &e), viewer.ErrMissingViewer)
 }
 
-// TestMixinTenantIDBounds int64 → uint32 有损转换边界：
-// 非正数与超出 uint32 范围的值视为无租户标识。
+// TestMixinTenantIDBounds 非正数视为无租户标识；int64 正数原样保留（无截断）。
 func TestMixinTenantIDBounds(t *testing.T) {
 	var m mixin.TenantID
 	assert.Nil(t, m.GetTenantID())
 	m.TenantID = -1
 	assert.Nil(t, m.GetTenantID())
-	m.TenantID = int64(math.MaxUint32) + 1
-	assert.Nil(t, m.GetTenantID())
-	m.SetTenantID(7)
+	m.TenantID = int64(1) << 40
 	got := m.GetTenantID()
 	require.NotNil(t, got)
-	assert.Equal(t, uint32(7), *got)
-	m.TenantID = math.MaxUint32
+	assert.Equal(t, int64(1)<<40, *got)
+	m.SetTenantID(7)
 	got = m.GetTenantID()
 	require.NotNil(t, got)
-	assert.Equal(t, uint32(math.MaxUint32), *got)
+	assert.Equal(t, int64(7), *got)
 }

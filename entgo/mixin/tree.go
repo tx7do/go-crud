@@ -60,7 +60,7 @@ func (Tree[T]) Edges() []ent.Edge {
 	}
 }
 
-// Tree64 是 Tree 的 64 位 ID 变体：parent_id 列为 uint64。
+// Tree64 是 Tree 的 64 位 ID 变体：parent_id 列为 int64。
 type Tree64[T TableInterface] struct {
 	mixin.Schema
 }

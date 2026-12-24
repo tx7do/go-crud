@@ -66,7 +66,7 @@ package user;
 option go_package = "github.com/example/user;user";
 
 message User {
-  uint64 id = 1;
+  int64 id = 1;
   string name = 2;
   int32 age = 3;
   string email = 4;
@@ -421,7 +421,7 @@ defer entClient.Close()
 ```go
 // 查询
 var result []struct {
-    ID   uint64
+    ID   int64
     Name string
 }
 err := entClient.Query(ctx, "SELECT id, name FROM users WHERE age > ?", []any{18}, &result)

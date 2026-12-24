@@ -232,13 +232,13 @@ func TestPkColumnBuilders(t *testing.T) {
 	require.NoError(t, err)
 
 	// 数值主键：int64 主键构造；VarChar 主键拒绝。
-	col, err := numericPkColumn(intPk, []uint64{1, 2})
+	col, err := numericPkColumn(intPk, []int64{1, 2})
 	require.NoError(t, err)
 	assert.Equal(t, "ID", col.Name())
 	ic, ok := col.(*entity.ColumnInt64)
 	require.True(t, ok)
 	assert.Equal(t, []int64{1, 2}, ic.Data())
-	_, err = numericPkColumn(strPk, []uint64{1})
+	_, err = numericPkColumn(strPk, []int64{1})
 	assert.ErrorIs(t, err, ErrInvalidPointID)
 
 	// VarChar 主键：正常值构造；引号/反斜杠拒绝；int64 主键拒绝。

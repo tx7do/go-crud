@@ -29,7 +29,7 @@ func (AutoIncrementID) GormDBDataType(db *gorm.DB, _ *schema.Field) string {
 //	    Name string
 //	}
 type AutoIncrementID64 struct {
-	ID uint64 `gorm:"column:id;primaryKey;autoIncrement" json:"id,omitempty"`
+	ID int64 `gorm:"column:id;primaryKey;autoIncrement" json:"id,omitempty"`
 }
 
 func (AutoIncrementID64) GormDBDataType(db *gorm.DB, _ *schema.Field) string {

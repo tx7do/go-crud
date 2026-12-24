@@ -358,7 +358,7 @@ func TestFake_DeleteByIDs_TenantPrefiltered(t *testing.T) {
 	fe, repo := newFakeRepo[fcEntity](t)
 	fe.rows = []map[string]any{{"ID": int64(101)}}
 
-	n, err := repo.DeleteByIDs(fcCtx7, []uint64{101, 102})
+	n, err := repo.DeleteByIDs(fcCtx7, []int64{101, 102})
 	require.NoError(t, err)
 	assert.Equal(t, int64(1), n)
 
@@ -373,7 +373,7 @@ func TestFake_DeleteByIDs_TenantPrefiltered(t *testing.T) {
 func TestFake_DeleteByIDs_CrossTenantZero(t *testing.T) {
 	fe, repo := newFakeRepo[fcEntity](t)
 
-	n, err := repo.DeleteByIDs(fcCtx7, []uint64{201})
+	n, err := repo.DeleteByIDs(fcCtx7, []int64{201})
 	require.NoError(t, err)
 	assert.Equal(t, int64(0), n)
 	assert.Len(t, fe.stmts, 1, "pre-filter only; the delete must not be issued")
@@ -419,7 +419,7 @@ func TestFake_DeleteByWhere_EmptyRejected(t *testing.T) {
 func TestFake_Delete_MissingViewerFailClosed(t *testing.T) {
 	fe, repo := newFakeRepo[fcEntity](t)
 
-	_, err := repo.DeleteByIDs(context.Background(), []uint64{1})
+	_, err := repo.DeleteByIDs(context.Background(), []int64{1})
 	assert.ErrorIs(t, err, viewer.ErrMissingViewer)
 	_, err = repo.DeleteByWhere(context.Background(), &Query{Where: "x = ?", Args: []any{1}})
 	assert.ErrorIs(t, err, viewer.ErrMissingViewer)
@@ -464,13 +464,13 @@ func TestFake_ExecErrors(t *testing.T) {
 
 	flush()
 	fe.errs = map[int]error{0: boom} // 预过滤失败
-	_, err = repo.DeleteByIDs(fcCtx7, []uint64{1})
+	_, err = repo.DeleteByIDs(fcCtx7, []int64{1})
 	assert.ErrorIs(t, err, ErrQueryFailed)
 
 	flush()
 	fe.rows = []map[string]any{{"ID": int64(1)}}
 	fe.errs = map[int]error{1: boom} // 预过滤成功、删除失败
-	_, err = repo.DeleteByIDs(fcCtx7, []uint64{1})
+	_, err = repo.DeleteByIDs(fcCtx7, []int64{1})
 	assert.ErrorIs(t, err, ErrDeleteFailed)
 
 	flush()

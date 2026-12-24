@@ -89,9 +89,9 @@ func TestIntegration_TenantIsolation(t *testing.T) {
 		if err != nil {
 			return
 		}
-		ids := make([]uint64, 0, len(rows))
+		ids := make([]int64, 0, len(rows))
 		for _, r := range rows {
-			ids = append(ids, uint64(r.ID))
+			ids = append(ids, r.ID)
 		}
 		if len(ids) > 0 {
 			_, _ = repo.DeleteByIDs(platformCtx, ids)
@@ -130,7 +130,7 @@ func TestIntegration_TenantIsolation(t *testing.T) {
 	require.Len(t, created7, 3)
 	for _, dto := range created7 {
 		require.NotNil(t, dto.TenantID.GetTenantID())
-		assert.Equal(t, uint32(7), *dto.TenantID.GetTenantID(), "create must force tenant 7")
+		assert.Equal(t, int64(7), *dto.TenantID.GetTenantID(), "create must force tenant 7")
 	}
 	created8, err := repo.BatchCreate(ctx8, []*itRowEntity{
 		mk(201, "a8", 81),
@@ -154,7 +154,7 @@ func TestIntegration_TenantIsolation(t *testing.T) {
 	for _, r := range rows7 {
 		tid := r.TenantID.GetTenantID()
 		require.NotNil(t, tid, "rows must carry tenant payload")
-		assert.Equal(t, uint32(7), *tid, "rows must be tenant-7 only")
+		assert.Equal(t, int64(7), *tid, "rows must be tenant-7 only")
 		assert.Equal(t, []string{"t"}, r.Tags)
 	}
 
@@ -166,7 +166,7 @@ func TestIntegration_TenantIsolation(t *testing.T) {
 	assert.ErrorIs(t, err, ErrPointNotFound)
 
 	// 越权删除：租户 7 试图删租户 8 的行 → 预过滤为 0、计数不变。
-	deleted, err := repo.DeleteByIDs(ctx7, []uint64{201})
+	deleted, err := repo.DeleteByIDs(ctx7, []int64{201})
 	require.NoError(t, err)
 	assert.Equal(t, int64(0), deleted)
 	n8, err = repo.Count(ctx8, nil)
@@ -174,7 +174,7 @@ func TestIntegration_TenantIsolation(t *testing.T) {
 	assert.Equal(t, int64(2), n8)
 
 	// 本租户删除：删自己的行生效。
-	deleted, err = repo.DeleteByIDs(ctx7, []uint64{101})
+	deleted, err = repo.DeleteByIDs(ctx7, []int64{101})
 	require.NoError(t, err)
 	assert.Equal(t, int64(1), deleted)
 	n7, err = repo.Count(ctx7, nil)

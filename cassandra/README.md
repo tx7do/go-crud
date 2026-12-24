@@ -116,7 +116,7 @@ n, err := repo.Count(ctx, nil)
 ```go
 // 按主键删除：先按租户预过滤主键（IN + 租户谓词），再按过滤后的主键
 // 删除并回报计数（越权主键计 0）。
-n, err := repo.DeleteByIDs(ctx, []uint64{1})
+n, err := repo.DeleteByIDs(ctx, []int64{1})
 n, err = repo.DeleteByUUIDs(ctx, []string{"…"})
 
 // 按条件删除：CQL 的 DELETE 不接受主键外条件——以同一（已注入租户）

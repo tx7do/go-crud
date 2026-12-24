@@ -23,14 +23,14 @@ type nonScopedEntity struct {
 }
 
 type testEnforceViewer struct {
-	tid      uint64
+	tid      int64
 	platform bool
 	system   bool
 }
 
-func (v testEnforceViewer) UserID() uint64                 { return 0 }
-func (v testEnforceViewer) TenantID() uint64               { return v.tid }
-func (v testEnforceViewer) OrgUnitID() uint64              { return 0 }
+func (v testEnforceViewer) UserID() int64                  { return 0 }
+func (v testEnforceViewer) TenantID() int64                { return v.tid }
+func (v testEnforceViewer) OrgUnitID() int64               { return 0 }
 func (v testEnforceViewer) Permissions() []string          { return nil }
 func (v testEnforceViewer) Roles() []string                { return nil }
 func (v testEnforceViewer) DataScope() []viewer.DataScope  { return nil }
@@ -127,7 +127,7 @@ func TestEnforceTenantOnBatchItem_MapForcesTenantID(t *testing.T) {
 	if !ok {
 		t.Fatalf("map path must force-set tenant_id")
 	}
-	tid, ok := v.(uint32)
+	tid, ok := v.(int64)
 	if !ok || tid != 42 {
 		t.Errorf("map path must force-set tenant_id to 42, got %v", v)
 	}

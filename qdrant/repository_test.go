@@ -16,7 +16,7 @@ import (
 
 // guardEntity 用于守卫分支测试的普通实体（非 tenant-scoped）。
 type guardEntity struct {
-	ID  uint64
+	ID  int64
 	Emb []float32
 }
 
@@ -45,7 +45,7 @@ func TestRepository_Guards(t *testing.T) {
 	assert.ErrorIs(t, err, ErrClientNotInitialized)
 	_, err = emptyRepo.DeleteByFilter(ctx, nil)
 	assert.ErrorIs(t, err, ErrClientNotInitialized)
-	_, err = emptyRepo.DeleteByIDs(ctx, []uint64{1})
+	_, err = emptyRepo.DeleteByIDs(ctx, []int64{1})
 	assert.ErrorIs(t, err, ErrClientNotInitialized)
 
 	// 空集合名。
@@ -63,7 +63,7 @@ func TestRepository_Guards(t *testing.T) {
 	assert.ErrorIs(t, err, ErrInvalidRequest)
 	_, err = noCollRepo.DeleteByFilter(ctx, nil)
 	assert.ErrorIs(t, err, ErrInvalidRequest)
-	_, err = noCollRepo.DeleteByIDs(ctx, []uint64{1})
+	_, err = noCollRepo.DeleteByIDs(ctx, []int64{1})
 	assert.ErrorIs(t, err, ErrInvalidRequest)
 	_, err = noCollRepo.DeleteByUUIDs(ctx, []string{"u"})
 	assert.ErrorIs(t, err, ErrInvalidRequest)
@@ -96,7 +96,7 @@ func TestRepository_Guards(t *testing.T) {
 
 // itVecEntity 集成测试实体：数值 ID + 向量字段 + TenantID mixin。
 type itVecEntity struct {
-	ID    uint64
+	ID    int64
 	Title string
 	Emb   []float32
 	mixin.TenantID
@@ -123,7 +123,7 @@ func TestIntegration_TenantIsolation(t *testing.T) {
 
 	// 写入：tenant 强制覆盖（ctx7 下写的三条属于租户 7，ctx8 下两条属于租户 8）。
 	// 各点使用互异的正交向量，保证检索排序可断言（自匹配恒为首位）。
-	mk := func(id uint64, title string, emb []float32) *itVecEntity {
+	mk := func(id int64, title string, emb []float32) *itVecEntity {
 		return &itVecEntity{ID: id, Title: title, Emb: emb}
 	}
 	e101 := []float32{1, 0, 0, 0}
@@ -136,7 +136,7 @@ func TestIntegration_TenantIsolation(t *testing.T) {
 	require.Len(t, created7, 3)
 	for _, dto := range created7 {
 		require.NotNil(t, dto.TenantID.GetTenantID())
-		assert.Equal(t, uint32(7), *dto.TenantID.GetTenantID(), "create must force tenant 7")
+		assert.Equal(t, int64(7), *dto.TenantID.GetTenantID(), "create must force tenant 7")
 	}
 	created8, err := repo.BatchCreate(ctx8, []*itVecEntity{
 		mk(201, "a8", []float32{0, 0, 0, 1}),
@@ -173,16 +173,16 @@ func TestIntegration_TenantIsolation(t *testing.T) {
 	for _, hit := range res.Hits {
 		tid := hit.Value.TenantID.GetTenantID()
 		require.NotNil(t, tid, "hit must carry tenant payload")
-		assert.Equal(t, uint32(7), *tid, "search hits must be tenant-7 only")
+		assert.Equal(t, int64(7), *tid, "search hits must be tenant-7 only")
 	}
-	assert.Equal(t, uint64(101), res.Hits[0].Value.ID)
+	assert.Equal(t, int64(101), res.Hits[0].Value.ID)
 	assert.GreaterOrEqual(t, res.Hits[0].Score, 0.99)
 	for _, hit := range res.Hits[1:] {
 		assert.LessOrEqual(t, hit.Score, 0.1, "orthogonal vectors must score near zero")
 	}
 
 	// 越权删除：租户 7 试图删租户 8 的点 → 客户端先过滤，0 删除、计数不变。
-	deleted, err := repo.DeleteByIDs(ctx7, []uint64{201})
+	deleted, err := repo.DeleteByIDs(ctx7, []int64{201})
 	require.NoError(t, err)
 	assert.Equal(t, int64(0), deleted)
 	n8, err = repo.Count(ctx8, nil)
@@ -190,7 +190,7 @@ func TestIntegration_TenantIsolation(t *testing.T) {
 	assert.Equal(t, int64(2), n8)
 
 	// 本租户删除：删自己的点生效。
-	deleted, err = repo.DeleteByIDs(ctx7, []uint64{101})
+	deleted, err = repo.DeleteByIDs(ctx7, []int64{101})
 	require.NoError(t, err)
 	assert.Equal(t, int64(1), deleted)
 	n7, err = repo.Count(ctx7, nil)

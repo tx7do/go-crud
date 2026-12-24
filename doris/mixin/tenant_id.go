@@ -12,14 +12,14 @@ import (
 //
 // 实现 viewer.ScopedModel 标记接口供 repository 类型断言识别。
 type TenantID struct {
-	TenantID *uint32 `db:"tenant_id" json:"tenant_id"`
+	TenantID *int64 `db:"tenant_id" json:"tenant_id"`
 }
 
 // GetTenantID 实现 viewer.ScopedModel。
-func (m *TenantID) GetTenantID() *uint32 { return m.TenantID }
+func (m *TenantID) GetTenantID() *int64 { return m.TenantID }
 
 // SetTenantID 实现 viewer.ScopedModel，供 Create 路径强制注入。
-func (m *TenantID) SetTenantID(tid uint32) {
+func (m *TenantID) SetTenantID(tid int64) {
 	v := tid
 	m.TenantID = &v
 }

@@ -330,7 +330,7 @@ import (
 
 // 1. Define Entity (database table mapping)
 type UserEntity struct {
-    ID    uint64 `gorm:"primaryKey;autoIncrement"`
+    ID    int64 `gorm:"primaryKey;autoIncrement"`
     Name  string `gorm:"column:name;type:varchar(100)"`
     Email string `gorm:"column:email;type:varchar(200)"`
 }

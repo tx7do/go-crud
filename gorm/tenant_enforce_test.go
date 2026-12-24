@@ -42,7 +42,7 @@ func openTenantTestDB(t *testing.T) *gorm.DB {
 }
 
 // viewerCtx 构造一个指定租户的 viewer Context。
-func viewerCtx(tid uint64) context.Context {
+func viewerCtx(tid int64) context.Context {
 	return viewer.WithContext(context.Background(), &stubViewer{tid: tid})
 }
 
@@ -51,11 +51,11 @@ func platformViewerCtx() context.Context {
 	return viewer.WithContext(context.Background(), &stubViewer{tid: 0})
 }
 
-type stubViewer struct{ tid uint64 }
+type stubViewer struct{ tid int64 }
 
-func (s *stubViewer) UserID() uint64                 { return 0 }
-func (s *stubViewer) TenantID() uint64               { return s.tid }
-func (s *stubViewer) OrgUnitID() uint64              { return 0 }
+func (s *stubViewer) UserID() int64                  { return 0 }
+func (s *stubViewer) TenantID() int64                { return s.tid }
+func (s *stubViewer) OrgUnitID() int64               { return 0 }
 func (s *stubViewer) Permissions() []string          { return nil }
 func (s *stubViewer) Roles() []string                { return nil }
 func (s *stubViewer) DataScope() []viewer.DataScope  { return nil }
@@ -135,5 +135,37 @@ func TestTenantEnforce_CreateForcesTenantID(t *testing.T) {
 	stored := got.TenantID.TenantID
 	if stored == nil || *stored != 7 {
 		t.Errorf("tenant_id must be force-set to 7, got %v", stored)
+	}
+}
+
+// tenantTestEntity64 嵌入 TenantID64 mixin，验证 64 位租户 ID 强制不被截断。
+type tenantTestEntity64 struct {
+	gorm.Model
+	gormmixin.TenantID64
+	Name string
+}
+
+// TestTenantEnforce_CreateForcesTenantID64 验证 int64 租户 ID（超出 uint32
+// 范围）在 Create 时被完整写入，不被截断。
+func TestTenantEnforce_CreateForcesTenantID64(t *testing.T) {
+	db := openTenantTestDB(t)
+	if err := db.AutoMigrate(&tenantTestEntity64{}); err != nil {
+		t.Fatalf("auto migrate: %v", err)
+	}
+	const tid int64 = (1 << 40) + 7
+	ctx := viewerCtx(tid)
+
+	entity := &tenantTestEntity64{Name: "x"}
+	if err := db.WithContext(ctx).Create(entity).Error; err != nil {
+		t.Fatalf("create: %v", err)
+	}
+
+	var got tenantTestEntity64
+	if err := db.WithContext(ctx).First(&got, entity.ID).Error; err != nil {
+		t.Fatalf("re-read: %v", err)
+	}
+	stored := got.TenantID
+	if stored == nil || *stored != tid {
+		t.Errorf("tenant_id must be force-set to %d, got %v", tid, stored)
 	}
 }

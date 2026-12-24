@@ -51,8 +51,8 @@ type Entry struct {
     Timestamp time.Time `json:"timestamp"`  // 发生时间（建议 UTC）
 
     // --- 操作者信息 (Viewer Data) ---
-    UserID    uint64 `json:"user_id,omitempty"`    // 操作人 ID
-    TenantID  uint64 `json:"tenant_id,omitempty"`  // 租户 ID
+    UserID    int64 `json:"user_id,omitempty"`    // 操作人 ID
+    TenantID  int64 `json:"tenant_id,omitempty"`  // 租户 ID
     Username  string `json:"username,omitempty"`   // 操作人账号名
     UserIP    string `json:"user_ip,omitempty"`    // 客户端 IP
     UserAgent string `json:"user_agent,omitempty"` // 客户端环境信息
@@ -92,8 +92,8 @@ type Entry struct {
 
 | 字段 | 类型 | 说明 | 示例 |
 |------|------|------|------|
-| `UserID` | uint64 | 操作人 ID | `1001` |
-| `TenantID` | uint64 | 租户 ID（多租户系统） | `100` |
+| `UserID` | int64 | 操作人 ID | `1001` |
+| `TenantID` | int64 | 租户 ID（多租户系统） | `100` |
 | `Username` | string | 操作人账号名（冗余存储） | `"john.doe"` |
 | `UserIP` | string | 客户端 IP | `"192.168.1.100"` |
 | `UserAgent` | string | 客户端环境信息 | `"Mozilla/5.0..."` |
@@ -581,13 +581,13 @@ func AuditMiddleware(next http.Handler) http.Handler {
 
         // 从请求中提取用户信息
         if userID := r.Header.Get("X-User-ID"); userID != "" {
-            entry.UserID = parseUint64(userID)
+            entry.UserID = parseInt64(userID)
         }
         if username := r.Header.Get("X-Username"); username != "" {
             entry.Username = username
         }
         if tenantID := r.Header.Get("X-Tenant-ID"); tenantID != "" {
-            entry.TenantID = parseUint64(tenantID)
+            entry.TenantID = parseInt64(tenantID)
         }
 
         // 从 Context 获取 Auditor
@@ -630,7 +630,7 @@ func (w *responseWriter) WriteHeader(code int) {
 ### 示例 3：批量操作审计
 
 ```go
-func BatchDeleteUsers(ctx context.Context, ids []uint64) error {
+func BatchDeleteUsers(ctx context.Context, ids []int64) error {
     start := time.Now()
     aud := audit.MustFromContext(ctx)
 

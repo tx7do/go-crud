@@ -2,7 +2,6 @@ package cassandra
 
 import (
 	"context"
-	"math"
 
 	"github.com/tx7do/go-wind/errors"
 
@@ -50,8 +49,8 @@ func InjectTenantWhere[ENTITY any](ctx context.Context, where string, args []any
 var errTenantMismatch = errors.PermissionDenied("TENANT_MISMATCH")
 
 // rowTenantID 从行映射中读取 tenant_id 列（mixin.TenantID 写入的 bigint）。
-// 列缺失、类型不符或超出 uint32 范围均视为无租户标识。
-func rowTenantID(row map[string]any) (uint32, bool) {
+// 列缺失、类型不符或负值均视为无租户标识。
+func rowTenantID(row map[string]any) (int64, bool) {
 	v, ok := row["tenant_id"]
 	if !ok || v == nil {
 		return 0, false
@@ -65,10 +64,10 @@ func rowTenantID(row map[string]any) (uint32, bool) {
 	default:
 		return 0, false
 	}
-	if iv < 0 || iv > math.MaxUint32 {
+	if iv < 0 {
 		return 0, false
 	}
-	return uint32(iv), true
+	return iv, true
 }
 
 // verifyTenantOnRow 校验按主键直取的行的列租户与当前 Viewer 一致。
@@ -94,7 +93,7 @@ func verifyTenantOnRow[ENTITY any](ctx context.Context, row map[string]any) erro
 		return nil
 	}
 	tid, ok := rowTenantID(row)
-	if !ok || tid != uint32(dec.TenantID) {
+	if !ok || tid != dec.TenantID {
 		return errTenantMismatch
 	}
 	return nil
