@@ -17,7 +17,7 @@ type Mapper[T any] interface {
 
 // Insert 插入数据
 func Insert[T any](ctx context.Context, c *Client, data *T, mapper Mapper[T]) error {
-	if c.cli == nil {
+	if c == nil || c.cli == nil {
 		return ErrClientNotConnected
 	}
 
@@ -40,7 +40,7 @@ func Insert[T any](ctx context.Context, c *Client, data *T, mapper Mapper[T]) er
 
 // BatchInsert 批量插入数据
 func BatchInsert[T any](ctx context.Context, c *Client, data []*T, mapper Mapper[T]) error {
-	if c.cli == nil {
+	if c == nil || c.cli == nil {
 		return ErrClientNotConnected
 	}
 
@@ -67,7 +67,7 @@ func BatchInsert[T any](ctx context.Context, c *Client, data []*T, mapper Mapper
 
 // Query 查询数据
 func Query[T any](ctx context.Context, c *Client, query string, mapper Mapper[T]) ([]*T, error) {
-	if c.cli == nil {
+	if c == nil || c.cli == nil {
 		return nil, ErrClientNotConnected
 	}
 

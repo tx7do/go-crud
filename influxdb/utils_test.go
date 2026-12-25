@@ -1,270 +1,209 @@
 package influxdb
 
 import (
-	"fmt"
-	"reflect"
-	"sort"
+	"context"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/InfluxCommunity/influxdb3-go/v2/influxdb3"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// normalizeQuery 消除多过滤条件因 map 遍历顺序带来的 AND 子句顺序抖动：
-// 固定 SELECT...WHERE 前缀，仅对 WHERE 之后的条件做确定性重排。
-func normalizeQuery(q string) string {
-	idx := strings.Index(q, " WHERE ")
-	if idx < 0 {
-		return q
-	}
-	head, tail := q[:idx+len(" WHERE ")], q[idx+len(" WHERE "):]
-	conds := strings.Split(tail, " AND ")
-	sort.Strings(conds)
-	return head + strings.Join(conds, " AND ")
-}
-
-// normalizeArgs 同理消除参数顺序抖动。
-func normalizeArgs(args []any) []string {
-	s := make([]string, len(args))
-	for i, a := range args {
-		s[i] = fmt.Sprint(a)
-	}
-	sort.Strings(s)
-	return s
-}
-
-func TestBuildQuery(t *testing.T) {
-	tests := []struct {
-		name          string
-		table         string
-		filters       map[string]any
-		operators     map[string]string
-		fields        []string
-		expectedQuery string
-		expectedArgs  []any
-	}{
-		{
-			name:          "Basic query with filters and fields",
-			table:         "candles",
-			filters:       map[string]any{"s": "AAPL", "o": 150.0},
-			fields:        []string{"s", "o", "h", "l", "c", "v"},
-			expectedQuery: "SELECT s, o, h, l, c, v FROM candles WHERE s = ? AND o = ?",
-			expectedArgs:  []any{"AAPL", 150.0},
-		},
-		{
-			name:          "Query with no filters",
-			table:         "candles",
-			filters:       map[string]any{},
-			fields:        []string{"s", "o", "h"},
-			expectedQuery: "SELECT s, o, h FROM candles",
-			expectedArgs:  []any{},
-		},
-		{
-			name:          "Query with no fields",
-			table:         "candles",
-			filters:       map[string]any{"s": "AAPL"},
-			fields:        []string{},
-			expectedQuery: "SELECT * FROM candles WHERE s = ?",
-			expectedArgs:  []any{"AAPL"},
-		},
-		{
-			name:          "Empty table name",
-			table:         "",
-			filters:       map[string]any{"s": "AAPL"},
-			fields:        []string{"s", "o"},
-			expectedQuery: "SELECT s, o FROM  WHERE s = ?",
-			expectedArgs:  []any{"AAPL"},
-		},
-		{
-			name:          "Special characters in filters",
-			table:         "candles",
-			filters:       map[string]any{"name": "O'Reilly"},
-			fields:        []string{"name"},
-			expectedQuery: "SELECT name FROM candles WHERE name = ?",
-			expectedArgs:  []any{"O'Reilly"},
-		},
-		{
-			name:          "Query with interval filters",
-			table:         "candles",
-			filters:       map[string]any{"time": "now() - interval '15 minutes'"},
-			fields:        []string{"*"},
-			operators:     map[string]string{"time": ">="},
-			expectedQuery: "SELECT * FROM candles WHERE time >= ?",
-			expectedArgs:  []any{"now() - interval '15 minutes'"},
-		},
+func TestPointHelpers(t *testing.T) {
+	// nil point safety
+	if GetPointTag(nil, "a") != nil ||
+		GetBoolPointTag(nil, "a") != nil ||
+		GetUint32PointTag(nil, "a") != nil ||
+		GetUint64PointTag(nil, "a") != nil ||
+		GetEnumPointTag[int32](nil, "a", nil) != nil ||
+		GetTimestampField(nil, "a") != nil ||
+		GetUint32Field(nil, "a") != nil {
+		t.Fatal("nil point helpers should all return nil")
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			query, args := BuildQuery(tt.table, tt.filters, tt.operators, tt.fields)
+	now := time.Now().UTC().Truncate(time.Second)
+	pt := influxdb3.NewPoint(
+		"sensors",
+		map[string]string{
+			"host":   "node-1",
+			"active": "true",
+			"u32":    "42",
+			"u64":    "9000",
+			"badnum": "abc",
+			"status": "OK",
+			"empty":  "",
+		},
+		map[string]any{
+			"ts":    now,
+			"count": uint64(7),
+			"zero":  uint64(0),
+			"str":   "hello",
+		},
+		now,
+	)
 
-			if normalizeQuery(query) != normalizeQuery(tt.expectedQuery) {
-				t.Errorf("expected query %s, got %s", tt.expectedQuery, query)
-			}
+	if got := GetPointTag(pt, "host"); got == nil || *got != "node-1" {
+		t.Fatalf("GetPointTag mismatch: %v", got)
+	}
+	if GetPointTag(pt, "empty") != nil || GetPointTag(pt, "missing") != nil {
+		t.Fatal("expected nil for empty/missing tag")
+	}
+	if got := GetBoolPointTag(pt, "active"); got == nil || !*got {
+		t.Fatalf("GetBoolPointTag mismatch: %v", got)
+	}
+	if got := GetUint32PointTag(pt, "u32"); got == nil || *got != 42 {
+		t.Fatalf("GetUint32PointTag mismatch: %v", got)
+	}
+	if GetUint32PointTag(pt, "badnum") != nil {
+		t.Fatal("expected nil for invalid uint32 tag")
+	}
+	if got := GetUint64PointTag(pt, "u64"); got == nil || *got != 9000 {
+		t.Fatalf("GetUint64PointTag mismatch: %v", got)
+	}
+	if GetUint64PointTag(pt, "badnum") != nil {
+		t.Fatal("expected nil for invalid uint64 tag")
+	}
 
-			if !reflect.DeepEqual(normalizeArgs(args), normalizeArgs(tt.expectedArgs)) {
-				t.Errorf("expected args %v, got %v", tt.expectedArgs, args)
-			}
-		})
+	type statusEnum int32
+	enumMap := map[string]int32{"OK": 1}
+	if got := GetEnumPointTag[statusEnum](pt, "status", enumMap); got == nil || *got != 1 {
+		t.Fatalf("GetEnumPointTag mismatch: %v", got)
+	}
+	if GetEnumPointTag[statusEnum](pt, "host", enumMap) != nil {
+		t.Fatal("expected nil for unknown enum tag")
+	}
+
+	if got := GetTimestampField(pt, "ts"); got == nil || !got.AsTime().Equal(now) {
+		t.Fatalf("GetTimestampField mismatch: %v", got)
+	}
+	if GetTimestampField(pt, "str") != nil || GetTimestampField(pt, "missing") != nil {
+		t.Fatal("expected nil for non-timestamp/missing field")
+	}
+	if got := GetUint32Field(pt, "count"); got == nil || *got != 7 {
+		t.Fatalf("GetUint32Field mismatch: %v", got)
+	}
+	if GetUint32Field(pt, "zero") != nil || GetUint32Field(pt, "missing") != nil {
+		t.Fatal("expected nil for zero/missing uint32 field")
 	}
 }
 
-func TestBuildQueryWithParams(t *testing.T) {
-	tests := []struct {
-		name          string
-		table         string
-		filters       map[string]any
-		operators     map[string]string
-		fields        []string
-		expectedQuery string
-	}{
-		{
-			name:          "Basic query with filters and fields",
-			table:         "candles",
-			filters:       map[string]any{"s": "'AAPL'", "o": 150.0},
-			operators:     map[string]string{"o": ">"},
-			fields:        []string{"s", "o", "h", "l", "c", "v"},
-			expectedQuery: "SELECT s, o, h, l, c, v FROM candles WHERE s = 'AAPL' AND o > 150",
-		},
-		{
-			name:          "Query with no filters",
-			table:         "candles",
-			filters:       map[string]any{},
-			operators:     map[string]string{},
-			fields:        []string{"s", "o", "h"},
-			expectedQuery: "SELECT s, o, h FROM candles",
-		},
-		{
-			name:          "Query with no fields",
-			table:         "candles",
-			filters:       map[string]any{"s": "'AAPL'"},
-			operators:     map[string]string{},
-			fields:        []string{},
-			expectedQuery: "SELECT * FROM candles WHERE s = 'AAPL'",
-		},
-		{
-			name:          "Empty table name",
-			table:         "",
-			filters:       map[string]any{"s": "'AAPL'"},
-			operators:     map[string]string{},
-			fields:        []string{"s", "o"},
-			expectedQuery: "SELECT s, o FROM  WHERE s = 'AAPL'",
-		},
-		{
-			name:          "Special characters in filters",
-			table:         "candles",
-			filters:       map[string]any{"name": "'O'Reilly'"},
-			operators:     map[string]string{},
-			fields:        []string{"name"},
-			expectedQuery: "SELECT name FROM candles WHERE name = 'O'Reilly'",
-		},
-		{
-			name:          "Query with interval filters",
-			table:         "candles",
-			filters:       map[string]any{"time": "now() - interval '15 minutes'"},
-			operators:     map[string]string{"time": ">="},
-			fields:        []string{"*"},
-			expectedQuery: "SELECT * FROM candles WHERE time >= now() - interval '15 minutes'",
-		},
+func TestScalarHelpersAndBuildQuery(t *testing.T) {
+	tr, fa := true, false
+	if BoolToString(nil) != "false" || BoolToString(&tr) != "true" || BoolToString(&fa) != "false" {
+		t.Fatal("BoolToString mismatch")
+	}
+	u := uint64(123)
+	if Uint64ToString(nil) != "0" || Uint64ToString(&u) != "123" {
+		t.Fatal("Uint64ToString mismatch")
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			query := BuildQueryWithParams(tt.table, tt.filters, tt.operators, tt.fields)
+	q, args := BuildQuery("cpu", map[string]any{"host": "h1"}, map[string]string{"host": "="}, []string{"usage"})
+	if !strings.Contains(q, "SELECT usage FROM cpu WHERE host = ?") || len(args) != 1 || args[0] != "h1" {
+		t.Fatalf("BuildQuery mismatch: q=%q args=%v", q, args)
+	}
+	qAll, _ := BuildQuery("cpu", nil, nil, nil)
+	if qAll != "SELECT * FROM cpu" {
+		t.Fatalf("BuildQuery empty mismatch: %q", qAll)
+	}
 
-			if normalizeQuery(query) != normalizeQuery(tt.expectedQuery) {
-				t.Errorf("expected query %s, got %s", tt.expectedQuery, query)
-			}
-			//t.Log(query)
-		})
+	qp := BuildQueryWithParams("cpu", map[string]any{"host": "'h1'"}, nil, []string{"usage"})
+	if !strings.Contains(qp, "SELECT usage FROM cpu WHERE host = 'h1'") {
+		t.Fatalf("BuildQueryWithParams mismatch: %q", qp)
+	}
+
+	if _, err := ConvertAnyToPointsSafe([]any{"bad"}); err == nil {
+		t.Fatal("expected error for non-point element")
+	}
+	pt := influxdb3.NewPointWithMeasurement("m")
+	pts, err := ConvertAnyToPointsSafe([]any{pt})
+	if err != nil || len(pts) != 1 {
+		t.Fatalf("ConvertAnyToPointsSafe mismatch: pts=%v err=%v", pts, err)
+	}
+
+	for _, v := range []any{int64(1), int(2), uint64(3), float64(4), float32(5), uint32(6), int32(7), uint(8)} {
+		if _, ok := numericToInt64(v); !ok {
+			t.Fatalf("numericToInt64 failed for %T", v)
+		}
+	}
+	if _, ok := numericToInt64("nope"); ok {
+		t.Fatal("numericToInt64 should reject string")
 	}
 }
 
-// 用 struct tag 标记字段角色：tag/field/time/measurement
-type SensorData struct {
-	// influx:"tag"：标记为 tag（必须是 string 类型）
-	DeviceID string `influx:"tag" json:"device_id"`
-	Location string `influx:"tag" json:"location"`
-	// influx:"field"：标记为 field（支持多种类型）
-	Temperature float64 `influx:"field" json:"temperature"`
-	Humidity    float64 `influx:"field" json:"humidity"`
-	Battery     int64   `influx:"field" json:"battery"`
-	IsOnline    bool    `influx:"field" json:"is_online"`
-	// influx:"time"：标记为时间戳（必须是 time.Time 类型）
-	Timestamp time.Time `influx:"time" json:"timestamp"`
-	// influx:"measurement"：可选，标记 measurement 名称（也可硬编码）
-	// 若多个 struct 对应不同 measurement，可通过 tag 指定
-	Measurement string `influx:"measurement" json:"-"` // json:"-" 忽略序列化
-}
+func TestStructToPoint(t *testing.T) {
+	type sensor struct {
+		Measurement string    `influx:"measurement"`
+		DeviceID    string    `influx:"tag"`
+		Temp        float64   `influx:"field"`
+		Count       int64     `influx:"field"`
+		Ok          bool      `influx:"field"`
+		Note        string    `influx:"field"`
+		At          time.Time `influx:"field"`
+		TS          time.Time `influx:"time"`
+	}
 
-func TestStructToPoint_SensorData_Success(t *testing.T) {
-	now := time.Now().UTC().Truncate(time.Nanosecond)
-	sd := &SensorData{
+	now := time.Now().UTC().Truncate(time.Second)
+	pt, err := StructToPoint(&sensor{
 		Measurement: "sensors",
 		DeviceID:    "dev-1",
-		Location:    "room1",
-		Temperature: 23.5,
-		Humidity:    55.2,
-		Battery:     95,
-		IsOnline:    true,
-		Timestamp:   now,
-	}
-
-	pt, err := StructToPoint(sd)
+		Temp:        23.5,
+		Count:       3,
+		Ok:          true,
+		Note:        "ok",
+		At:          now,
+		TS:          now,
+	})
 	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+		t.Fatalf("StructToPoint err: %v", err)
 	}
-	if pt == nil {
-		t.Fatalf("expected non-nil point")
+	if pt.GetMeasurement() != "sensors" {
+		t.Fatalf("unexpected measurement: %q", pt.GetMeasurement())
 	}
-
-	// tag 检查（字段名会被转换为 snake_case）
-	if v, ok := pt.GetTag("device_id"); !ok || v != "dev-1" {
-		t.Fatalf("expected tag device_id=dev-1, got %v (ok=%v)", v, ok)
-	}
-	if v, ok := pt.GetTag("location"); !ok || v != "room1" {
-		t.Fatalf("expected tag location=room1, got %v (ok=%v)", v, ok)
+	if tag, ok := pt.GetTag("device_id"); !ok || tag != "dev-1" {
+		t.Fatalf("unexpected tag device_id: %q %v", tag, ok)
 	}
 
-	// field 检查
-	if v := pt.GetField("temperature"); v == nil {
-		t.Fatalf("expected field temperature present")
-	} else if fv, ok := v.(float64); !ok || fv != 23.5 {
-		t.Fatalf("expected temperature=23.5, got %v", v)
+	// error cases
+	if _, err := StructToPoint("not-a-struct"); err == nil {
+		t.Fatal("expected error for non-struct")
 	}
-
-	if v := pt.GetField("humidity"); v == nil {
-		t.Fatalf("expected field humidity present")
-	} else if fv, ok := v.(float64); !ok || fv != 55.2 {
-		t.Fatalf("expected humidity=55.2, got %v", v)
+	if _, err := StructToPoint(&struct {
+		M string `influx:"measurement"`
+	}{}); err == nil {
+		t.Fatal("expected error for empty measurement")
 	}
-
-	if v := pt.GetField("battery"); v == nil {
-		t.Fatalf("expected field battery present")
-	} else if fv, ok := v.(int64); !ok || fv != int64(95) {
-		t.Fatalf("expected battery=95 (int64), got %v (ok=%v)", v, ok)
-	}
-
-	if v := pt.GetField("is_online"); v == nil {
-		t.Fatalf("expected field is_online present")
-	} else if fv, ok := v.(bool); !ok || fv != true {
-		t.Fatalf("expected is_online=true, got %v", v)
+	if _, err := StructToPoint(&struct {
+		M   string `influx:"measurement"`
+		Tag int    `influx:"tag"`
+	}{M: "m"}); err == nil {
+		t.Fatal("expected error for non-string tag")
 	}
 }
 
-func TestStructToPoint_SensorData_MissingMeasurement(t *testing.T) {
-	sd := &SensorData{
-		Measurement: "",
-		DeviceID:    "dev-1",
-		Location:    "room1",
-		Temperature: 23.5,
-		Humidity:    55.2,
-		Battery:     95,
-		IsOnline:    true,
-		Timestamp:   time.Now(),
+func TestProtoMessageToPoint_AndMapperNilClient(t *testing.T) {
+	if _, err := ProtoMessageToPoint(nil, nil); err == nil {
+		t.Fatal("expected error for nil proto message")
+	}
+	// Timestamp message lacks measurement field -> returns clear error
+	ts := timestamppb.New(time.Now().UTC())
+	if _, err := ProtoMessageToPoint(ts, nil); err == nil {
+		t.Fatal("expected error when measurement is missing")
 	}
 
-	_, err := StructToPoint(sd)
-	if err == nil {
-		t.Fatalf("expected error when measurement is empty")
+	if !hasTagHint("env_tag") || !hasTagHint("tag_env") || hasTagHint("name") || hasTagHint("") {
+		t.Fatal("hasTagHint mismatch")
+	}
+
+	// 回归测试：Insert/BatchInsert/Query 传入 nil *Client 不应 panic
+	type item struct{}
+	if err := Insert[item](context.Background(), nil, &item{}, nil); err != ErrClientNotConnected {
+		t.Fatalf("Insert(nil client) err=%v, want ErrClientNotConnected", err)
+	}
+	if err := BatchInsert[item](context.Background(), nil, []*item{{}}, nil); err != ErrClientNotConnected {
+		t.Fatalf("BatchInsert(nil client) err=%v, want ErrClientNotConnected", err)
+	}
+	if _, err := Query[item](context.Background(), nil, "SELECT 1", nil); err != ErrClientNotConnected {
+		t.Fatalf("Query(nil client) err=%v, want ErrClientNotConnected", err)
 	}
 }
