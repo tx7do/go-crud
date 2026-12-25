@@ -36,6 +36,11 @@ func TestBuilder_ExtendedCoverage(t *testing.T) {
 		t.Fatalf("BuildWithoutPaging should omit LIMIT/OFFSET, got %q", withoutPaging)
 	}
 
+	countSQL := qb.BuildCount()
+	if countSQL != "SELECT COUNT(*) FROM cpu WHERE region = 'us' AND env = 'prod' AND dc = 'east'" {
+		t.Fatalf("unexpected BuildCount SQL: %q", countSQL)
+	}
+
 	// WhereFromMaps operators
 	qbOps := NewQueryBuilder("m").WhereFromMaps(
 		map[string]any{

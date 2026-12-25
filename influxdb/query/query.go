@@ -286,6 +286,19 @@ func (qb *Builder) BuildWithoutPaging() string {
 	return qb.build(false)
 }
 
+// BuildCount 生成 COUNT 聚合查询（SELECT COUNT(*) FROM <table> [WHERE ...]），
+// 避免 Client.Count 从 SELECT * 结果行中误取任意数值列当作总数。
+func (qb *Builder) BuildCount() string {
+	sb := strings.Builder{}
+	sb.WriteString("SELECT COUNT(*) FROM ")
+	sb.WriteString(qb.table)
+	if len(qb.where) > 0 {
+		sb.WriteString(" WHERE ")
+		sb.WriteString(strings.Join(qb.where, " AND "))
+	}
+	return sb.String()
+}
+
 func (qb *Builder) build(withPaging bool) string {
 	// fields
 	fields := "*"
