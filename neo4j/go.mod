@@ -5,10 +5,10 @@ go 1.26.3
 replace github.com/tx7do/go-crud/viewer => ../viewer
 
 require (
-	github.com/neo4j/neo4j-go-driver/v5 v5.28.5
+	github.com/neo4j/neo4j-go-driver/v5 v5.28.7
 	github.com/stretchr/testify v1.12.1
 	github.com/tx7do/go-crud/viewer v0.0.9
-	github.com/tx7do/go-utils/mapper v0.0.3
+	github.com/tx7do/go-utils/mapper v0.0.4
 	github.com/tx7do/go-wind v0.0.3
 )
 
