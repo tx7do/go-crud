@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/tx7do/go-crud/opensearch/query"
+	"github.com/tx7do/go-crud/pagination"
 	"github.com/tx7do/go-wind-plugins/encoding"
 
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
@@ -60,11 +61,13 @@ func (sf StructuredFilter) BuildSelectors(builder *query.Builder, expr *paginati
 			for _, g := range e.GetGroups() {
 				ob := query.NewQueryBuilder()
 				buildParts(g, ob)
-				q := ob.Build()["query"].(map[string]any)
-				ors = append(ors, q)
+				if q, ok := ob.Build()["query"].(map[string]any); ok && q != nil {
+					ors = append(ors, q)
+				}
 			}
 			if len(ors) > 0 {
-				b.Should(map[string]any{"bool": map[string]any{"must": ors}})
+				// 必须使用 should + minimum_should_match:1（此前误用 must 导致 OR 退化为 AND）
+				b.Should(map[string]any{"bool": map[string]any{"should": ors, "minimum_should_match": 1}})
 			}
 		}
 	}
@@ -88,6 +91,9 @@ func (sf StructuredFilter) buildCond(cond *paginationV1.FilterCondition) map[str
 	}
 
 	val := cond.GetValue()
+	if val == "" && cond.GetJsonValue() != nil {
+		val = pagination.StructValueToString(cond.GetJsonValue())
+	}
 	values := cond.GetValues()
 
 	switch cond.GetOp() {

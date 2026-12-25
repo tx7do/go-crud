@@ -12,6 +12,7 @@ import (
 
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
 	"github.com/tx7do/go-crud/doris/query"
+	"github.com/tx7do/go-crud/pagination"
 )
 
 // StructuredFilter 基于 FilterExpr 的 Doris 过滤器（不依赖 GORM）
@@ -77,16 +78,23 @@ func (sf StructuredFilter) buildParts(expr *paginationV1.FilterExpr) ([]string, 
 		switch cond.ValueOneof.(type) {
 		case *paginationV1.FilterCondition_Value:
 			val = cond.GetValue()
+		case *paginationV1.FilterCondition_JsonValue:
+			val = pagination.StructValueToString(cond.GetJsonValue())
 		default:
 		}
 		opName := cond.GetOp().String()
 		values := cond.GetValues()
 
-		// 支持 JSON 字段 (e.g. preferences.daily_email) -> JSONExtractString(col, 'key')
+		// 支持 JSON 字段 (e.g. preferences.daily_email 或 Field+JsonPath 分离结构) -> JSONExtractString(col, 'key')
 		// 字段名与 JSON key 均来自客户端可设的 FilterExpr，必须严格校验，防止引号逃逸注入。
-		isJSON := strings.Contains(field, ".")
 		var colExpr string
-		if isJSON {
+		if jp := cond.GetJsonPath(); jp != "" {
+			col := stringcase.ToSnakeCase(field)
+			if !isValidIdentifier(col) || !jsonKeyPattern.MatchString(jp) {
+				return "", nil, fmt.Errorf("invalid filter field %q", field+"."+jp)
+			}
+			colExpr = fmt.Sprintf("JSONExtractString(%s, '%s')", col, jp)
+		} else if strings.Contains(field, ".") {
 			parts := strings.SplitN(field, ".", 2)
 			col := stringcase.ToSnakeCase(parts[0])
 			jsonKey := parts[1]
@@ -191,12 +199,11 @@ func (sf StructuredFilter) buildParts(expr *paginationV1.FilterExpr) ([]string, 
 			parts = append(parts, clause)
 			partsArgs = append(partsArgs, args)
 		}
-		// 子组按 AND 语义合并为单个带括号的表达式并作为一个部分追加
+		// 子组按 AND 语义合并为单个带括号的表达式并作为一个部分追加（fail-closed）
 		for _, g := range expr.GetGroups() {
 			subParts, subArgs, err := sf.buildParts(g)
 			if err != nil {
-				log.Error(context.Background(), fmt.Sprintf("buildParts sub-group error: %v", err))
-				continue
+				return nil, nil, err
 			}
 			if len(subParts) == 0 {
 				continue
@@ -222,12 +229,11 @@ func (sf StructuredFilter) buildParts(expr *paginationV1.FilterExpr) ([]string, 
 			orParts = append(orParts, clause)
 			orArgs = append(orArgs, args)
 		}
-		// 子组作为 OR 的子项，子组内部以 AND 连接
+		// 子组作为 OR 的子项，子组内部以 AND 连接（fail-closed）
 		for _, g := range expr.GetGroups() {
 			subParts, subArgs, err := sf.buildParts(g)
 			if err != nil {
-				log.Error(context.Background(), fmt.Sprintf("buildParts sub-group error: %v", err))
-				continue
+				return nil, nil, err
 			}
 			if len(subParts) == 0 {
 				continue

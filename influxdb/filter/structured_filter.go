@@ -7,6 +7,7 @@ import (
 
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
 	"github.com/tx7do/go-crud/influxdb/query"
+	"github.com/tx7do/go-crud/pagination"
 )
 
 // StructuredFilter 将 FilterExpr 转为基于 InfluxDB 的 查询条件，使用 Processor 在 *query.Builder 上追加 WHERE 子句
@@ -47,6 +48,8 @@ func (sf StructuredFilter) BuildSelectors(builder *query.Builder, expr *paginati
 		switch cond.ValueOneof.(type) {
 		case *paginationV1.FilterCondition_Value:
 			val = cond.GetValue()
+		case *paginationV1.FilterCondition_JsonValue:
+			val = pagination.StructValueToString(cond.GetJsonValue())
 		default:
 		}
 		values := cond.GetValues()

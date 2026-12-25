@@ -9,6 +9,7 @@ import (
 
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
 	"github.com/tx7do/go-crud/mongodb/query"
+	"github.com/tx7do/go-crud/pagination"
 )
 
 // StructuredFilter 将 FilterExpr 转为 MongoDB BSON filter 并应用到 *query.Builder
@@ -28,7 +29,7 @@ func NewStructuredFilter() *StructuredFilter {
 // 若 builder 为 nil 会新建一个。
 func (sf StructuredFilter) BuildSelectors(builder *query.Builder, expr *paginationV1.FilterExpr) (*query.Builder, error) {
 	if builder == nil {
-		builder = &query.Builder{}
+		builder = query.NewQueryBuilder()
 	}
 	if expr == nil {
 		return builder, nil
@@ -121,6 +122,8 @@ func (sf StructuredFilter) buildCond(cond *paginationV1.FilterCondition) bsonV2.
 	switch cond.ValueOneof.(type) {
 	case *paginationV1.FilterCondition_Value:
 		val = cond.GetValue()
+	case *paginationV1.FilterCondition_JsonValue:
+		val = pagination.StructValueToString(cond.GetJsonValue())
 	default:
 	}
 
@@ -161,8 +164,8 @@ func (sf StructuredFilter) buildCond(cond *paginationV1.FilterCondition) bsonV2.
 		// prefer JSON array in Value
 		if arr, ok := parseArray(val); ok {
 			if len(arr) == 0 {
-				// 永假
-				return bsonV2.M{"$expr": bsonV2.A{bsonV2.M{"$eq": bsonV2.A{1, 0}}}}
+				// 永假（$expr 的值必须是表达式文档而非数组）
+				return bsonV2.M{"$expr": bsonV2.M{"$eq": bsonV2.A{1, 0}}}
 			}
 			return bsonV2.M{key: bsonV2.M{"$in": arr}}
 		}
@@ -172,7 +175,7 @@ func (sf StructuredFilter) buildCond(cond *paginationV1.FilterCondition) bsonV2.
 				args = append(args, v)
 			}
 			if len(args) == 0 {
-				return bsonV2.M{"$expr": bsonV2.A{bsonV2.M{"$eq": bsonV2.A{1, 0}}}}
+				return bsonV2.M{"$expr": bsonV2.M{"$eq": bsonV2.A{1, 0}}}
 			}
 			return bsonV2.M{key: bsonV2.M{"$in": args}}
 		}
