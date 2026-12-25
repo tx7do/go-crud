@@ -297,12 +297,12 @@ func (poc Processor) InsensitiveRegex(s *sql.Selector, p *sql.Predicate, field, 
 		switch s.Builder.Dialect() {
 		case dialect.Postgres:
 			b.Ident(s.C(field)).WriteString(" ~* ")
-			b.Arg(strings.ToLower(value))
+			b.Arg(value)
 			break
 
 		case dialect.MySQL:
 			b.Ident(s.C(field)).WriteString(" REGEXP ")
-			b.Arg(strings.ToLower(value))
+			b.Arg(value)
 			break
 
 		case dialect.SQLite:
@@ -310,7 +310,7 @@ func (poc Processor) InsensitiveRegex(s *sql.Selector, p *sql.Predicate, field, 
 			if !strings.HasPrefix(value, "(?i)") {
 				value = "(?i)" + value
 			}
-			b.Arg(strings.ToLower(value))
+			b.Arg(value)
 			break
 
 		case dialect.Gremlin:
@@ -378,10 +378,10 @@ func (poc Processor) DatePart(s *sql.Selector, p *sql.Predicate, datePart, field
 	p.Append(func(b *sql.Builder) {
 		switch s.Builder.Dialect() {
 		case dialect.Postgres:
-			// EXTRACT('PART' FROM column)
-			b.WriteString("EXTRACT('")
+			// PostgreSQL EXTRACT(YEAR FROM column) 不加单引号
+			b.WriteString("EXTRACT(")
 			b.WriteString(datePartUpper)
-			b.WriteString("' FROM ")
+			b.WriteString(" FROM ")
 			b.Ident(s.C(field))
 			b.WriteString(")")
 
@@ -394,9 +394,9 @@ func (poc Processor) DatePart(s *sql.Selector, p *sql.Predicate, datePart, field
 
 		default:
 			// fallback to Postgres style
-			b.WriteString("EXTRACT('")
+			b.WriteString("EXTRACT(")
 			b.WriteString(datePartUpper)
-			b.WriteString("' FROM ")
+			b.WriteString(" FROM ")
 			b.Ident(s.C(field))
 			b.WriteString(")")
 		}
@@ -418,9 +418,9 @@ func (poc Processor) DatePartField(s *sql.Selector, datePart, field string) stri
 
 	switch s.Builder.Dialect() {
 	case dialect.Postgres:
-		// EXTRACT('PART' FROM column)
+		// PostgreSQL EXTRACT(YEAR FROM column) 不加单引号
 		p.WriteString("EXTRACT(")
-		p.WriteString("'" + datePart + "'")
+		p.WriteString(datePart)
 		p.WriteString(" FROM ")
 		p.Ident(s.C(field))
 		p.WriteString(")")
@@ -435,7 +435,7 @@ func (poc Processor) DatePartField(s *sql.Selector, datePart, field string) stri
 	default:
 		// fallback to Postgres style
 		p.WriteString("EXTRACT(")
-		p.WriteString("'" + datePart + "'")
+		p.WriteString(datePart)
 		p.WriteString(" FROM ")
 		p.Ident(s.C(field))
 		p.WriteString(")")
