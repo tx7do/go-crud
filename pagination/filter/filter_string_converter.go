@@ -11,11 +11,7 @@ import (
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
 )
 
-type FilterStringConverter struct {
-	// err 记录 walk 过程中遇到的不可识别操作符（fail-closed：未知操作符
-	// 不再静默丢弃条件变成无过滤查询，Convert 末尾返回错误）
-	err error
-}
+type FilterStringConverter struct{}
 
 func NewFilterStringConverter() *FilterStringConverter {
 	return &FilterStringConverter{}
@@ -25,7 +21,6 @@ func (fsc *FilterStringConverter) Convert(filterString string) (*paginationV1.Fi
 	if len(filterString) == 0 {
 		return nil, nil
 	}
-	fsc.err = nil
 
 	var parser filtering.Parser
 	parser.Init(filterString)
@@ -38,9 +33,8 @@ func (fsc *FilterStringConverter) Convert(filterString string) (*paginationV1.Fi
 		Type: paginationV1.ExprType_AND,
 	}
 
-	fsc.walk(filterExpr, parsedExpr.GetExpr())
-	if fsc.err != nil {
-		return nil, fsc.err
+	if err := fsc.walk(filterExpr, parsedExpr.GetExpr()); err != nil {
+		return nil, err
 	}
 
 	return filterExpr, nil
@@ -120,6 +114,14 @@ func (fsc *FilterStringConverter) invertOperator(op paginationV1.Operator) pagin
 		return paginationV1.Operator_IS_NOT_NULL
 	case paginationV1.Operator_IS_NOT_NULL:
 		return paginationV1.Operator_IS_NULL
+	case paginationV1.Operator_LT:
+		return paginationV1.Operator_GTE
+	case paginationV1.Operator_LTE:
+		return paginationV1.Operator_GT
+	case paginationV1.Operator_GT:
+		return paginationV1.Operator_LTE
+	case paginationV1.Operator_GTE:
+		return paginationV1.Operator_LT
 	// 对于没有明确否定的操作符，退回到 NEQ 或保持不变
 	default:
 		return paginationV1.Operator_NEQ
@@ -153,10 +155,10 @@ func (fsc *FilterStringConverter) invertFilterExpr(fe *paginationV1.FilterExpr) 
 	}
 }
 
-// walk 递归遍历 AIP Expr 并构建 FilterExpr
-func (fsc *FilterStringConverter) walk(out *paginationV1.FilterExpr, in *v1alpha1.Expr) {
+// walk 递归遍历 AIP Expr 并构建 FilterExpr（无状态，并发安全）
+func (fsc *FilterStringConverter) walk(out *paginationV1.FilterExpr, in *v1alpha1.Expr) error {
 	if in == nil {
-		return
+		return nil
 	}
 
 	switch kind := in.ExprKind.(type) {
@@ -189,7 +191,9 @@ func (fsc *FilterStringConverter) walk(out *paginationV1.FilterExpr, in *v1alpha
 
 			for _, arg := range kind.CallExpr.Args {
 				subExpr := &paginationV1.FilterExpr{}
-				fsc.walk(subExpr, arg)
+				if err := fsc.walk(subExpr, arg); err != nil {
+					return err
+				}
 				if len(subExpr.Conditions) > 0 {
 					out.Conditions = append(out.Conditions, subExpr.Conditions...)
 				}
@@ -200,8 +204,8 @@ func (fsc *FilterStringConverter) walk(out *paginationV1.FilterExpr, in *v1alpha
 		} else {
 			// 处理其他运算符
 			mappedOp := fsc.mapOperator(op)
-			if mappedOp == paginationV1.Operator_OPERATOR_UNSPECIFIED && fsc.err == nil {
-				fsc.err = fmt.Errorf("unknown filter operator %q", op)
+			if mappedOp == paginationV1.Operator_OPERATOR_UNSPECIFIED {
+				return fmt.Errorf("unknown filter operator %q", op)
 			}
 			condition := &paginationV1.FilterCondition{
 				Op: mappedOp,
@@ -217,28 +221,23 @@ func (fsc *FilterStringConverter) walk(out *paginationV1.FilterExpr, in *v1alpha
 					}
 				}
 				out.Conditions = append(out.Conditions, condition)
-				return
+				return nil
 
 			case "in", "notin":
 				if len(kind.CallExpr.Args) >= 2 {
 					// 假设第一个参数是字段，后续参数是值
-
 					if identExpr, ok := kind.CallExpr.Args[0].ExprKind.(*v1alpha1.Expr_IdentExpr); ok {
 						condition.Field = identExpr.IdentExpr.Name
 					}
 
-					for _, arg := range kind.CallExpr.Args {
-						if identExpr, ok := arg.ExprKind.(*v1alpha1.Expr_IdentExpr); ok {
-							condition.Field = identExpr.IdentExpr.Name
-						}
-
+					for _, arg := range kind.CallExpr.Args[1:] {
 						if constExpr, ok := arg.ExprKind.(*v1alpha1.Expr_ConstExpr); ok {
 							condition.Values = append(condition.Values, ConstantString(constExpr.ConstExpr))
 						}
 					}
 
 					out.Conditions = append(out.Conditions, condition)
-					return
+					return nil
 				}
 
 			case "not":
@@ -249,20 +248,24 @@ func (fsc *FilterStringConverter) walk(out *paginationV1.FilterExpr, in *v1alpha
 					sub := &paginationV1.FilterExpr{
 						Type: paginationV1.ExprType_AND,
 					}
-					fsc.walk(sub, inner)
+					if err := fsc.walk(sub, inner); err != nil {
+						return err
+					}
 
 					// 防御性重试（如果需要）
 					if len(sub.Conditions) == 0 && len(sub.Groups) == 0 {
 						if inner.GetCallExpr() != nil {
 							tmp := &paginationV1.FilterExpr{}
-							fsc.walk(tmp, inner)
+							if err := fsc.walk(tmp, inner); err != nil {
+								return err
+							}
 							sub = tmp
 						}
 					}
 
 					// 无法解析则返回
 					if sub == nil || (len(sub.Conditions) == 0 && len(sub.Groups) == 0) {
-						return
+						return nil
 					}
 
 					// 对解析结果取反（运算符与组类型）
@@ -277,12 +280,12 @@ func (fsc *FilterStringConverter) walk(out *paginationV1.FilterExpr, in *v1alpha
 						if len(sub.Groups) > 0 {
 							out.Groups = append(out.Groups, sub.Groups...)
 						}
-						return
+						return nil
 					}
 
 					// 否则把 sub 作为子组追加，保留父节点类型
 					out.Groups = append(out.Groups, sub)
-					return
+					return nil
 				}
 			}
 
@@ -311,4 +314,5 @@ func (fsc *FilterStringConverter) walk(out *paginationV1.FilterExpr, in *v1alpha
 	default:
 		// 处理其他类型的表达式（如果有需要）
 	}
+	return nil
 }

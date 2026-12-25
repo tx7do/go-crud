@@ -142,10 +142,19 @@ func SetJsonNullFieldUpdateBuilder(fieldName string, msg proto.Message, paths []
 	}
 
 	safeField := escapeSQLIdentifier(fieldName)
+	safePaths := make([]string, 0, len(nilPaths))
+	for _, p := range nilPaths {
+		if validateIdentifier(p) {
+			safePaths = append(safePaths, p)
+		}
+	}
+	if len(safePaths) == 0 {
+		return nil
+	}
 	return func(u *sql.UpdateBuilder) {
 		u.Set(safeField,
 			sql.Expr(
-				fmt.Sprintf("\"%s\" - '{%s}'::text[]", safeField, strings.Join(nilPaths, ",")),
+				fmt.Sprintf("\"%s\" - '{%s}'::text[]", safeField, strings.Join(safePaths, ",")),
 			),
 		)
 	}

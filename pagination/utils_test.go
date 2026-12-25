@@ -16,12 +16,14 @@ func (m myStringer) String() string { return m.s }
 
 func TestAnyToString(t *testing.T) {
 	str := "hello"
+	var nilStr *string
 	tests := []struct {
 		name string
 		in   any
 		want string
 	}{
 		{"nil", nil, ""},
+		{"typed nil *string", nilStr, ""},
 		{"string", "abc", "abc"},
 		{"*string", &str, "hello"},
 		{"Stringer", myStringer{"sval"}, "sval"},
@@ -392,6 +394,27 @@ func TestFilterFields(t *testing.T) {
 		}
 		if !reflect.DeepEqual(fieldsOf(expr.Conditions), []string{"e"}) {
 			t.Fatalf("expected remaining ['e'], got %v", fieldsOf(expr.Conditions))
+		}
+	})
+
+	t.Run("recursive groups", func(t *testing.T) {
+		expr := &paginationV1.FilterExpr{
+			Conditions: []*paginationV1.FilterCondition{{Field: "a"}, {Field: "tenant_id"}},
+			Groups: []*paginationV1.FilterExpr{
+				{
+					Conditions: []*paginationV1.FilterCondition{{Field: "tenant_id"}, {Field: "b"}},
+				},
+			},
+		}
+		excluded := FilterFields(expr, []string{"tenant_id"})
+		if len(excluded) != 2 {
+			t.Fatalf("expected 2 excluded (root + group), got %d: %v", len(excluded), fieldsOf(excluded))
+		}
+		if !reflect.DeepEqual(fieldsOf(expr.Conditions), []string{"a"}) {
+			t.Fatalf("expected root remaining [a], got %v", fieldsOf(expr.Conditions))
+		}
+		if !reflect.DeepEqual(fieldsOf(expr.Groups[0].Conditions), []string{"b"}) {
+			t.Fatalf("expected group remaining [b], got %v", fieldsOf(expr.Groups[0].Conditions))
 		}
 	})
 }

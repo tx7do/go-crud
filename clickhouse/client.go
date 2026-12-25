@@ -150,6 +150,11 @@ func (c *Client) Query(ctx context.Context, creator Creator, results *[]any, que
 
 // QueryRow 执行查询并返回单行结果
 func (c *Client) QueryRow(ctx context.Context, dest any, query string, args ...any) error {
+	if c.conn == nil {
+		log.Error(context.Background(), "clickhouse client is not initialized")
+		return ErrClientNotInitialized
+	}
+
 	row := c.conn.QueryRow(ctx, query, args...)
 	if row == nil {
 		log.Error(context.Background(), "query row returned nil")
@@ -157,7 +162,7 @@ func (c *Client) QueryRow(ctx context.Context, dest any, query string, args ...a
 	}
 
 	if err := row.ScanStruct(dest); err != nil {
-		log.Error(context.Background(), fmt.Sprintf(""))
+		log.Error(context.Background(), fmt.Sprintf("query row scan failed: %v", err))
 		return ErrRowScanFailed
 	}
 

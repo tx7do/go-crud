@@ -61,6 +61,7 @@ func NewClient(opts ...Option) (*Client, error) {
 		}
 		// ping
 		if err = db.Ping(); err != nil {
+			_ = db.Close()
 			return nil, err
 		}
 		c.db = db

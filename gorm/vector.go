@@ -120,7 +120,7 @@ func (r *Repository[DTO, ENTITY]) SearchByVector(
 	// 附加距离列：*, "embedding" <=> ? AS __vs_distance，向量经 Float32Vector
 	// 的 driver.Valuer 以 "[1,2,3]" 文本绑定，PostgreSQL 按操作符签名推断为 vector。
 	tx = tx.Select(
-		fmt.Sprintf("*, %q %s ? AS __vs_distance", column, op),
+		fmt.Sprintf("*, %s %s ? AS __vs_distance", quotePgIdentifier(column), op),
 		vector.Float32Vector(q.Vector),
 	)
 	tx = tx.Order("__vs_distance ASC")
@@ -150,11 +150,14 @@ func (r *Repository[DTO, ENTITY]) SearchByVector(
 // CreateVectorIndex 为实体的向量列建立 pgvector HNSW 索引（仅 PostgreSQL）。
 // 需已开启 CREATE EXTENSION vector，且列已存在（如 AutoMigrate 生成的 vector(N) 列）。
 func (c *Client) CreateVectorIndex(tableName, column string, metric vector.DistanceMetric) error {
+	if metric == "" {
+		metric = vector.MetricCosine
+	}
 	opclass, ok := pgvectorOpclasses[metric]
 	if !ok {
 		return fmt.Errorf("unsupported vector metric %q", metric)
 	}
-	if c.DB == nil {
+	if c == nil || c.DB == nil {
 		return errors.New("db is nil")
 	}
 	if c.Dialector.Name() != "postgres" {

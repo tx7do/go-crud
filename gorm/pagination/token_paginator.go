@@ -21,9 +21,11 @@ func NewTokenPaginator() *TokenPaginator {
 // BuildDB 根据传入 token/size 更新状态并返回应用到 *gorm.DB 的闭包
 // 使用示例： db = paginator.BuildDB(token, size)(db)
 func (p *TokenPaginator) BuildDB(token string, pageSize int) func(*gorm.DB) *gorm.DB {
-	p.impl.
+	impl := paginator.NewTokenPaginatorWithDefault().
 		WithToken(token).
 		WithSize(pageSize)
+
+	size := impl.Size()
 
 	return func(db *gorm.DB) *gorm.DB {
 		if db == nil {
@@ -32,16 +34,16 @@ func (p *TokenPaginator) BuildDB(token string, pageSize int) func(*gorm.DB) *gor
 
 		// 无 token 或解码失败时只应用 pageSize
 		if token == "" {
-			return db.Limit(p.impl.Size())
+			return db.Limit(size)
 		}
 
 		lastID, ok := pagination.VerifyAndDecode(token, pagination.TokenSecret())
 		if !ok {
-			return db.Limit(p.impl.Size())
+			return db.Limit(size)
 		}
 
 		db = db.Where("id > ?", lastID)
 
-		return db.Limit(p.impl.Size())
+		return db.Limit(size)
 	}
 }

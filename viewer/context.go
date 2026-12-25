@@ -51,9 +51,15 @@ func WithContext(ctx context.Context, vc Context) context.Context {
 
 // FromContext 从 context 中提取 Context
 func FromContext(ctx context.Context) (Context, bool) {
+	if ctx == nil {
+		return nil, false
+	}
 	v := ctx.Value(contextKey{})
 	vc, ok := v.(Context)
-	return vc, ok
+	if !ok || vc == nil {
+		return nil, false
+	}
+	return vc, true
 }
 
 // MustFromContext 从 context 中提取 Context，若不存在则返回一个默认的 NoopContext

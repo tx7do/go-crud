@@ -21,12 +21,12 @@ func NewOffsetPaginator() *OffsetPaginator {
 // 若 limit <= 0（未设置或无效），返回原 builder。
 // 当 offset 为 0 时仅设置 limit，否则同时设置 skip 和 limit。
 func (p *OffsetPaginator) BuildClause(builder *query.Builder, offset, limit int) *query.Builder {
-	p.impl.
+	impl := paginator.NewOffsetPaginatorWithDefault().
 		WithOffset(offset).
 		WithLimit(limit)
 
-	lim := p.impl.Limit()
-	off := p.impl.Offset()
+	lim := impl.Limit()
+	off := impl.Offset()
 
 	if lim <= 0 {
 		return builder

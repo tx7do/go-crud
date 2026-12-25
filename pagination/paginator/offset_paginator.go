@@ -89,7 +89,7 @@ func (p *offsetPaginator) TotalPages() int {
 }
 
 func (p *offsetPaginator) HasNext() bool {
-	return p.Offset()+p.Limit() < int(p.Total())
+	return int64(p.Offset())+int64(p.Limit()) < p.Total()
 }
 func (p *offsetPaginator) HasPrev() bool { return p.Offset() > 0 }
 

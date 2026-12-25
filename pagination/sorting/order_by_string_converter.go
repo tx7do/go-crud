@@ -58,7 +58,7 @@ func (obc OrderByStringConverter) ParseJsonString(orderByJson string) ([]*pagina
 
 		if strings.HasPrefix(item, "-") {
 			// 降序
-			field = item[1:]
+			field = strings.TrimSpace(item[1:])
 			if len(field) == 0 {
 				continue
 			}
@@ -67,6 +67,7 @@ func (obc OrderByStringConverter) ParseJsonString(orderByJson string) ([]*pagina
 
 		} else {
 			// 升序
+			field = strings.TrimSpace(item)
 			if len(field) == 0 {
 				continue
 			}
@@ -74,7 +75,6 @@ func (obc OrderByStringConverter) ParseJsonString(orderByJson string) ([]*pagina
 			isDesc = false
 		}
 
-		field = strings.TrimSpace(field)
 		field = stringcase.ToSnakeCase(field)
 
 		if !isDesc {

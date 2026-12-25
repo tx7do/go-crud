@@ -262,3 +262,49 @@ func TestFilterStringConverter_Convert_AllOperators(t *testing.T) {
 		}
 	}
 }
+
+func TestFilterStringConverter_InvertComparisonOperators(t *testing.T) {
+	fsc := NewFilterStringConverter()
+	cases := []struct {
+		filter string
+		wantOp paginationV1.Operator
+	}{
+		{"NOT (age > 18)", paginationV1.Operator_LTE},
+		{"NOT (age >= 18)", paginationV1.Operator_LT},
+		{"NOT (age < 18)", paginationV1.Operator_GTE},
+		{"NOT (age <= 18)", paginationV1.Operator_GT},
+	}
+	for _, tc := range cases {
+		got, err := fsc.Convert(tc.filter)
+		if err != nil {
+			t.Fatalf("Convert(%q) unexpected error: %v", tc.filter, err)
+		}
+		if len(got.Conditions) == 0 || got.Conditions[0].Op != tc.wantOp {
+			t.Fatalf("Convert(%q) got %v, want op %v", tc.filter, got.Conditions, tc.wantOp)
+		}
+	}
+}
+
+func TestFilterStringConverter_ConcurrentNoRace(t *testing.T) {
+	fsc := NewFilterStringConverter()
+	done := make(chan struct{})
+	for i := 0; i < 10; i++ {
+		go func(idx int) {
+			defer func() { done <- struct{}{} }()
+			for j := 0; j < 20; j++ {
+				if (idx+j)%2 == 0 {
+					if _, err := fsc.Convert("status = \"active\""); err != nil {
+						t.Errorf("valid filter failed concurrently: %v", err)
+					}
+				} else {
+					if _, err := fsc.Convert("foo(a, b)"); err == nil {
+						t.Errorf("unknown operator filter succeeded concurrently")
+					}
+				}
+			}
+		}(i)
+	}
+	for i := 0; i < 10; i++ {
+		<-done
+	}
+}

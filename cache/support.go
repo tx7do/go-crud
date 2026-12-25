@@ -65,10 +65,15 @@ func (c *CacheSupport[T]) GetOrLoad(
 		CacheEmpty: true,
 	}
 	for _, opt := range opts {
-		opt(&config)
+		if opt != nil {
+			opt(&config)
+		}
 	}
 
-	if config.NoCache && loader != nil {
+	if config.NoCache {
+		if loader == nil {
+			return zero, nil
+		}
 		return c.trackedLoader(ctx, entityName, loader)
 	}
 
@@ -79,7 +84,7 @@ func (c *CacheSupport[T]) GetOrLoad(
 	}
 
 	if !errors.Is(err, ErrCacheMiss) {
-		c.metrics.IncRequestsTotal(entityName, "miss")
+		c.metrics.IncRequestsTotal(entityName, "error")
 		return zero, err
 	}
 
@@ -96,7 +101,7 @@ func (c *CacheSupport[T]) GetOrLoad(
 		var dbData *T
 		var dbErr error
 		if loader != nil {
-			dbData, dbErr = loader(loadCtx)
+			dbData, dbErr = c.trackedLoader(loadCtx, entityName, loader)
 		}
 
 		if dbErr != nil {

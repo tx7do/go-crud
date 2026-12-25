@@ -1,6 +1,8 @@
 package pagination
 
 import (
+	"fmt"
+
 	"github.com/tx7do/go-crud/influxdb/query"
 	"github.com/tx7do/go-crud/pagination"
 	"github.com/tx7do/go-crud/pagination/paginator"
@@ -17,29 +19,30 @@ func NewTokenPaginator() *TokenPaginator {
 	}
 }
 
-// BuildClause 根据传入 token/pageSize 更新内部状态并将 skip/limit 设置到 query.Builder。
-// 若 limit <= 0（未设置或无效），返回原 builder。
+// BuildClause 根据传入 token/pageSize 将游标条件与 limit 设置到 query.Builder（无状态，并发安全）。
+// 若 pageSize <= 0 则返回原 builder。若 token 为空或无法解码则仅设置 limit。
 func (p *TokenPaginator) BuildClause(builder *query.Builder, token string, pageSize int) *query.Builder {
-	p.impl.
+	impl := paginator.NewTokenPaginatorWithDefault().
 		WithToken(token).
 		WithSize(pageSize)
 
-	lim := p.impl.Limit()
-	off := p.impl.Offset()
-
-	if lim <= 0 {
+	size := impl.Size()
+	if size <= 0 || builder == nil {
 		return builder
 	}
 
-	// builder 为具体类型，直接调用其 Offset/Limit。
-	// 此前用运行时断言探测 SetSkip(int64)/SetLimit(int64)，而 Builder 只有
-	// Offset(int)/Limit(int)，断言永不命中——LIMIT/OFFSET 从未生效。
-	if builder != nil {
-		if off > 0 {
-			builder.Offset(off)
-		}
-		builder.Limit(lim)
+	if token == "" {
+		builder.Limit(size)
+		return builder
 	}
 
+	lastID, ok := pagination.VerifyAndDecode(token, pagination.TokenSecret())
+	if !ok {
+		builder.Limit(size)
+		return builder
+	}
+
+	builder.WhereFromRaw(fmt.Sprintf("id > %d", lastID))
+	builder.Limit(size)
 	return builder
 }

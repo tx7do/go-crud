@@ -57,6 +57,9 @@ func AnyToString(v any) string {
 		s := t
 		return s
 	case *string:
+		if t == nil {
+			return ""
+		}
 		return *t
 	case fmt.Stringer:
 		s := t.String()
@@ -71,10 +74,10 @@ func AnyToString(v any) string {
 	}
 }
 
-// RemoveExcludedConditions 从 filterExpr 中移除指定的字段条件（就地修改），
+// RemoveExcludedConditions 从 filterExpr 中移除指定的字段条件（就地修改，递归处理 Groups），
 // 并返回被移除的条件列表。
 func RemoveExcludedConditions(filterExpr *paginationV1.FilterExpr, excludeFields []string) []*paginationV1.FilterCondition {
-	if filterExpr == nil || len(filterExpr.Conditions) == 0 {
+	if filterExpr == nil {
 		return []*paginationV1.FilterCondition{}
 	}
 
@@ -86,20 +89,33 @@ func RemoveExcludedConditions(filterExpr *paginationV1.FilterExpr, excludeFields
 		exclude[f] = struct{}{}
 	}
 
-	includeConditions := make([]*paginationV1.FilterCondition, 0, len(filterExpr.Conditions))
-	excludeConditions := make([]*paginationV1.FilterCondition, 0, len(filterExpr.Conditions))
-	for _, cond := range filterExpr.Conditions {
-		if cond == nil || cond.Field == "" {
-			continue
+	return removeExcludedConditionsRecursive(filterExpr, exclude)
+}
+
+func removeExcludedConditionsRecursive(filterExpr *paginationV1.FilterExpr, exclude map[string]struct{}) []*paginationV1.FilterCondition {
+	excludeConditions := make([]*paginationV1.FilterCondition, 0)
+
+	if len(filterExpr.Conditions) > 0 {
+		includeConditions := make([]*paginationV1.FilterCondition, 0, len(filterExpr.Conditions))
+		for _, cond := range filterExpr.Conditions {
+			if cond == nil || cond.Field == "" {
+				continue
+			}
+			if _, skip := exclude[cond.Field]; skip {
+				excludeConditions = append(excludeConditions, cond)
+				continue
+			}
+			includeConditions = append(includeConditions, cond)
 		}
-		if _, skip := exclude[cond.Field]; skip {
-			excludeConditions = append(excludeConditions, cond)
-			continue
-		}
-		includeConditions = append(includeConditions, cond)
+		filterExpr.Conditions = includeConditions
 	}
 
-	filterExpr.Conditions = includeConditions
+	for _, group := range filterExpr.Groups {
+		if group == nil {
+			continue
+		}
+		excludeConditions = append(excludeConditions, removeExcludedConditionsRecursive(group, exclude)...)
+	}
 
 	return excludeConditions
 }
@@ -124,32 +140,5 @@ func ClearFilterExprByFieldNames(expr *paginationV1.FilterExpr, fieldName string
 
 // FilterFields 过滤掉不需要的字段条件
 func FilterFields(filterExpr *paginationV1.FilterExpr, excludeFields []string) []*paginationV1.FilterCondition {
-	if filterExpr == nil || len(filterExpr.Conditions) == 0 {
-		return []*paginationV1.FilterCondition{}
-	}
-
-	exclude := make(map[string]struct{}, len(excludeFields))
-	for _, f := range excludeFields {
-		if f == "" {
-			continue
-		}
-		exclude[f] = struct{}{}
-	}
-
-	includeConditions := make([]*paginationV1.FilterCondition, 0, len(filterExpr.Conditions))
-	excludeConditions := make([]*paginationV1.FilterCondition, 0, len(filterExpr.Conditions))
-	for _, cond := range filterExpr.Conditions {
-		if cond == nil || cond.Field == "" {
-			continue
-		}
-		if _, skip := exclude[cond.Field]; skip {
-			excludeConditions = append(excludeConditions, cond)
-			continue
-		}
-		includeConditions = append(includeConditions, cond)
-	}
-
-	filterExpr.Conditions = includeConditions
-
-	return excludeConditions
+	return RemoveExcludedConditions(filterExpr, excludeFields)
 }

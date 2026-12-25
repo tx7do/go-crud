@@ -20,16 +20,19 @@ func NewPagePaginator() *PagePaginator {
 // BuildDB 根据传入的 page/size 更新内部状态并返回用于 GORM 的函数
 // 使用示例： db = paginator.BuildDB(page, size)(db)
 func (p *PagePaginator) BuildDB(page, size int) func(*gorm.DB) *gorm.DB {
-	p.impl.
+	impl := paginator.NewPagePaginatorWithDefault().
 		WithPage(page).
 		WithSize(size)
+
+	off := impl.Offset()
+	lim := impl.Limit()
 
 	return func(db *gorm.DB) *gorm.DB {
 		if db == nil {
 			return db
 		}
 		return db.
-			Offset(p.impl.Offset()).
-			Limit(p.impl.Limit())
+			Offset(off).
+			Limit(lim)
 	}
 }

@@ -21,11 +21,11 @@ func NewTokenPaginator() *TokenPaginator {
 // BuildClause 根据传入 token/pageSize 更新状态并将 filter/limit 设置到 query.Builder。
 // 若 pageSize <= 0 则返回原 builder。若 token 无法解析则仅设置 limit。
 func (p *TokenPaginator) BuildClause(builder *query.Builder, token string, pageSize int) *query.Builder {
-	p.impl.
+	impl := paginator.NewTokenPaginatorWithDefault().
 		WithToken(token).
 		WithSize(pageSize)
 
-	size := p.impl.Size()
+	size := impl.Size()
 	if size <= 0 {
 		return builder
 	}

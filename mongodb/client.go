@@ -83,7 +83,7 @@ func (c *Client) CheckConnect() bool {
 }
 
 // FindOne 查询单个文档
-func (c *Client) FindOne(ctx context.Context, collection string, filter any, result any) error {
+func (c *Client) FindOne(ctx context.Context, collection string, filter any, result any, opts ...optionsV2.Lister[optionsV2.FindOneOptions]) error {
 	if c.cli == nil {
 		log.Error(context.Background(), fmt.Sprintf("mongodb client is not initialized"))
 		return mongoV2.ErrClientDisconnected
@@ -92,11 +92,11 @@ func (c *Client) FindOne(ctx context.Context, collection string, filter any, res
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
 
-	return c.cli.Database(c.database).Collection(collection).FindOne(ctx, filter).Decode(result)
+	return c.cli.Database(c.database).Collection(collection).FindOne(ctx, filter, opts...).Decode(result)
 }
 
 // Find 查询多个文档
-func (c *Client) Find(ctx context.Context, collection string, filter any, results any) error {
+func (c *Client) Find(ctx context.Context, collection string, filter any, results any, opts ...optionsV2.Lister[optionsV2.FindOptions]) error {
 	if c.cli == nil {
 		log.Error(context.Background(), fmt.Sprintf("mongodb client is not initialized"))
 		return mongoV2.ErrClientDisconnected
@@ -105,7 +105,7 @@ func (c *Client) Find(ctx context.Context, collection string, filter any, result
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
 
-	cursor, err := c.cli.Database(c.database).Collection(collection).Find(ctx, filter)
+	cursor, err := c.cli.Database(c.database).Collection(collection).Find(ctx, filter, opts...)
 	if err != nil {
 		log.Error(context.Background(), fmt.Sprintf("failed to find documents in collection %s: %v", collection, err))
 		return err

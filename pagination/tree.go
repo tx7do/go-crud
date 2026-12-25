@@ -114,6 +114,9 @@ func BuildTree[ID ~string | ~int32 | ~int64 | ~uint32 | ~uint64, T any](
 
 	// 第一次遍历：建立 ID -> Node 的映射
 	for _, node := range nodes {
+		if node == nil {
+			continue
+		}
 		if id := getId(node); id != nil {
 			nodeMap[*id] = node
 		}
@@ -183,47 +186,35 @@ func GetStringField(v any, names []string) (string, bool) {
 		// 处理 string
 		switch f.Kind() {
 		case reflect.String:
-			s := f.String()
-			if s == "" {
-				return "", false
+			if s := f.String(); s != "" {
+				return s, true
 			}
-			return s, true
 		case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
-			n := f.Int()
-			if n == 0 {
-				return "", false
+			if n := f.Int(); n != 0 {
+				return strconv.FormatInt(n, 10), true
 			}
-			return strconv.FormatInt(n, 10), true
 		case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
-			n := f.Uint()
-			if n == 0 {
-				return "", false
+			if n := f.Uint(); n != 0 {
+				return strconv.FormatUint(n, 10), true
 			}
-			return strconv.FormatUint(n, 10), true
 		case reflect.Ptr:
 			if f.IsNil() {
-				return "", false
+				continue
 			}
 			fe := f.Elem()
 			switch fe.Kind() {
 			case reflect.String:
-				s := fe.String()
-				if s == "" {
-					return "", false
+				if s := fe.String(); s != "" {
+					return s, true
 				}
-				return s, true
 			case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
-				n := fe.Int()
-				if n == 0 {
-					return "", false
+				if n := fe.Int(); n != 0 {
+					return strconv.FormatInt(n, 10), true
 				}
-				return strconv.FormatInt(n, 10), true
 			case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
-				n := fe.Uint()
-				if n == 0 {
-					return "", false
+				if n := fe.Uint(); n != 0 {
+					return strconv.FormatUint(n, 10), true
 				}
-				return strconv.FormatUint(n, 10), true
 			}
 		default:
 			// 未支持的类型：尝试下一个候选字段名，而不是 panic

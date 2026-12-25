@@ -23,12 +23,12 @@ func NewPagePaginator() *PagePaginator {
 // 若 limit <= 0（未设置或无效），返回空字符串。
 // 当 offset 为 0 时仅返回 "LIMIT <n>"，否则返回 "LIMIT <n> OFFSET <m>"。
 func (p *PagePaginator) BuildClause(builder *query.Builder, page, size int) *query.Builder {
-	p.impl.
+	impl := paginator.NewPagePaginatorWithDefault().
 		WithPage(page).
 		WithSize(size)
 
-	lim := p.impl.Limit()
-	off := p.impl.Offset()
+	lim := impl.Limit()
+	off := impl.Offset()
 
 	if lim <= 0 {
 		return builder

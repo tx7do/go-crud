@@ -288,3 +288,87 @@ func TestCacheSupport_GetOrLoad_NoCacheOption(t *testing.T) {
 	assert.Equal(t, 2, callCount)
 	assert.Empty(t, cache.data)
 }
+
+type spyMetrics struct {
+	mu       sync.Mutex
+	requests []string
+	loader   int
+}
+
+func (m *spyMetrics) IncRequestsTotal(_ string, status string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.requests = append(m.requests, status)
+}
+
+func (m *spyMetrics) ObserveLoaderDuration(_ string, _ float64) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.loader++
+}
+
+func TestCacheSupport_GetOrLoad_NoCacheNilLoader(t *testing.T) {
+	type testType string
+	cache := newMockRedisCache[testType]()
+	val := testType("cached")
+	cache.data["k"] = &val
+
+	s := &CacheSupport[testType]{
+		Cache:        cache,
+		SingleFlight: NewSingleFlight[testType](),
+		TTL:          time.Minute,
+		metrics:      &nopMetrics{},
+	}
+
+	// 回归测试：NoCache=true 且 loader=nil 时不应回退读缓存
+	got, err := s.GetOrLoad(context.Background(), "k", nil, WithNoCache(), nil)
+	assert.NoError(t, err)
+	assert.Nil(t, got)
+	assert.Equal(t, 0, cache.getCount["k"])
+}
+
+func TestCacheSupport_GetOrLoad_CacheEmptyFalse(t *testing.T) {
+	type testType string
+	cache := newMockRedisCache[testType]()
+	metrics := &spyMetrics{}
+
+	s := &CacheSupport[testType]{
+		Cache:        cache,
+		SingleFlight: NewSingleFlight[testType](),
+		TTL:          time.Minute,
+		metrics:      metrics,
+	}
+
+	got, err := s.GetOrLoad(context.Background(), "k-empty", func(ctx context.Context) (*testType, error) {
+		return nil, nil
+	}, WithCacheEmpty(false), WithTTL(10*time.Second))
+	assert.NoError(t, err)
+	assert.Nil(t, got)
+	_, ok := cache.data["k-empty"]
+	assert.False(t, ok, "empty result should not be cached when CacheEmpty=false")
+	// 回归测试：缓存未命中回源时也应记录 loader 耗时指标
+	assert.Equal(t, 1, metrics.loader)
+}
+
+func TestCacheSupport_GetOrLoad_CacheBackendError(t *testing.T) {
+	type testType string
+	cache := newMockRedisCache[testType]()
+	cache.failGet = true
+	metrics := &spyMetrics{}
+
+	s := &CacheSupport[testType]{
+		Cache:        cache,
+		SingleFlight: NewSingleFlight[testType](),
+		TTL:          time.Minute,
+		metrics:      metrics,
+	}
+
+	got, err := s.GetOrLoad(context.Background(), "k", func(ctx context.Context) (*testType, error) {
+		t.Fatal("loader should not be called on backend cache error")
+		return nil, nil
+	})
+	assert.Error(t, err)
+	assert.Nil(t, got)
+	// 回归测试：缓存后端错误应计入 "error" 而非 "miss"
+	assert.Equal(t, []string{"error"}, metrics.requests)
+}

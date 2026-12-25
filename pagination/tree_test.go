@@ -462,6 +462,26 @@ func TestBuildTree_ParentIdZero(t *testing.T) {
 	}
 }
 
+func TestBuildTree_NilNodes(t *testing.T) {
+	rootID := uint32(1)
+	nodes := []*TreeNodeUint32{
+		nil,
+		{ID: &rootID, ParentId: nil},
+		nil,
+	}
+
+	result := BuildTree(
+		nodes,
+		func(node *TreeNodeUint32) *uint32 { return node.ID },
+		func(node *TreeNodeUint32) *uint32 { return node.ParentId },
+		func(node *TreeNodeUint32) *[]*TreeNodeUint32 { return &node.Children },
+	)
+
+	if len(result) != 1 || *result[0].ID != 1 {
+		t.Fatalf("expected 1 root node with ID 1, got %v", result)
+	}
+}
+
 // ============ IsNil 测试 ============
 
 func TestIsNil_True_Cases(t *testing.T) {
@@ -554,6 +574,18 @@ func TestGetStringField_Success(t *testing.T) {
 			input:    testStruct{Name: "Charlie", Description: "Test"},
 			fields:   []string{"Name", "Description"},
 			expected: "Charlie",
+		},
+		{
+			name:     "empty first field falls through to next candidate",
+			input:    testStruct{Name: "", Description: "Fallback"},
+			fields:   []string{"Name", "Description"},
+			expected: "Fallback",
+		},
+		{
+			name:     "nil ptr first field falls through to next candidate",
+			input:    testStruct{NamePtr: nil, Description: "PtrFallback"},
+			fields:   []string{"NamePtr", "Description"},
+			expected: "PtrFallback",
 		},
 	}
 

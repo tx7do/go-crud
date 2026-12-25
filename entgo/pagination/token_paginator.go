@@ -19,26 +19,28 @@ func NewTokenPaginator() *TokenPaginator {
 }
 
 func (p *TokenPaginator) BuildSelector(token string, pageSize int) func(*sql.Selector) {
-	p.impl.
+	impl := paginator.NewTokenPaginatorWithDefault().
 		WithToken(token).
 		WithSize(pageSize)
+
+	size := impl.Size()
 
 	// 无 token 或解码失败时只应用 pageSize
 	if token == "" {
 		return func(s *sql.Selector) {
-			s.Limit(p.impl.Size())
+			s.Limit(size)
 		}
 	}
 
 	lastID, ok := pagination.VerifyAndDecode(token, pagination.TokenSecret())
 	if !ok {
 		return func(s *sql.Selector) {
-			s.Limit(p.impl.Size())
+			s.Limit(size)
 		}
 	}
 
 	return func(s *sql.Selector) {
 		s.Where(sql.GT("id", lastID))
-		s.Limit(p.impl.Size())
+		s.Limit(size)
 	}
 }

@@ -24,12 +24,12 @@ func NewOffsetPaginator() *OffsetPaginator {
 // [1, paginator.MaxLimit] 区间，因此最少返回 "LIMIT 1"。
 // 当 offset 为 0 时仅返回 "LIMIT <n>"，否则返回 "LIMIT <n> OFFSET <m>"。
 func (p *OffsetPaginator) BuildClause(builder *query.Builder, offset, limit int) *query.Builder {
-	p.impl.
+	impl := paginator.NewOffsetPaginatorWithDefault().
 		WithOffset(offset).
 		WithLimit(limit)
 
-	lim := p.impl.Limit()
-	off := p.impl.Offset()
+	lim := impl.Limit()
+	off := impl.Offset()
 
 	if lim <= 0 {
 		return builder

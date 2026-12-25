@@ -23,11 +23,11 @@ func NewTokenPaginator() *TokenPaginator {
 // BuildClause 根据传入 token/pageSize 更新状态并返回 Doris 的 WHERE/LIMIT 子句。
 // 若 pageSize <= 0 或解析失败则返回空字符串或仅 LIMIT。
 func (p *TokenPaginator) BuildClause(builder *query.Builder, token string, pageSize int) *query.Builder {
-	p.impl.
+	impl := paginator.NewTokenPaginatorWithDefault().
 		WithToken(token).
 		WithSize(pageSize)
 
-	size := p.impl.Size()
+	size := impl.Size()
 	if size <= 0 {
 		return builder
 	}

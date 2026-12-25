@@ -19,14 +19,14 @@ func NewTokenPaginator() *TokenPaginator {
 	}
 }
 
-// BuildClause 根据传入 token/pageSize 更新状态并将 filter/limit 设置到 query.Builder。
+// BuildClause 根据传入 token/pageSize 将 filter/limit 合并设置到 query.Builder（无状态，并发安全）。
 // 若 pageSize <= 0 则返回原 builder。若 token 无法解析则仅设置 limit。
 func (p *TokenPaginator) BuildClause(builder *query.Builder, token string, pageSize int) *query.Builder {
-	p.impl.
+	impl := paginator.NewTokenPaginatorWithDefault().
 		WithToken(token).
 		WithSize(pageSize)
 
-	size := p.impl.Size()
+	size := impl.Size()
 	if size <= 0 {
 		return builder
 	}
@@ -43,9 +43,9 @@ func (p *TokenPaginator) BuildClause(builder *query.Builder, token string, pageS
 		return builder
 	}
 
-	// 为 MongoDB 设置过滤条件 id > last_id，并设置 limit
+	// 使用 Where 合并而非 SetFilter 覆盖，避免抹掉已注入的 tenant_id 及用户过滤条件
 	filter := bsonV2.M{"id": bsonV2.M{"$gt": lastID}}
-	builder.SetFilter(filter)
+	builder.Where(filter)
 	builder.SetLimit(int64(size))
 
 	return builder

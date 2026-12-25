@@ -62,6 +62,9 @@ func buildVectorSearchSQL(table, baseWhere string, q *vector.Query) (string, err
 	if table == "" {
 		return "", errors.New("table is empty")
 	}
+	if strings.ContainsRune(q.Field, '`') {
+		return "", fmt.Errorf("invalid vector field %q", q.Field)
+	}
 
 	sql := "SELECT * FROM " + table
 	bw := strings.TrimSpace(baseWhere)

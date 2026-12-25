@@ -158,17 +158,43 @@ func ConverterStringToDatePart(s string) *paginationV1.DatePart {
 	return nil
 }
 
-// ConverterDatePartToString 将 paginationV1.DatePart 枚举转换为字符串
+// ConverterDatePartToString 将 paginationV1.DatePart 枚举转换为字符串（确定性映射）
 func ConverterDatePartToString(datePart *paginationV1.DatePart) string {
 	if datePart == nil {
 		return ""
 	}
-	for k, v := range datePartMap {
-		if v == *datePart {
-			return k
-		}
+	switch *datePart {
+	case paginationV1.DatePart_DATE:
+		return "date"
+	case paginationV1.DatePart_YEAR:
+		return "year"
+	case paginationV1.DatePart_ISO_YEAR:
+		return "iso_year"
+	case paginationV1.DatePart_QUARTER:
+		return "quarter"
+	case paginationV1.DatePart_MONTH:
+		return "month"
+	case paginationV1.DatePart_WEEK:
+		return "week"
+	case paginationV1.DatePart_WEEK_DAY:
+		return "week_day"
+	case paginationV1.DatePart_ISO_WEEK_DAY:
+		return "iso_week_day"
+	case paginationV1.DatePart_DAY:
+		return "day"
+	case paginationV1.DatePart_TIME:
+		return "time"
+	case paginationV1.DatePart_HOUR:
+		return "hour"
+	case paginationV1.DatePart_MINUTE:
+		return "minute"
+	case paginationV1.DatePart_SECOND:
+		return "second"
+	case paginationV1.DatePart_MICROSECOND:
+		return "microsecond"
+	default:
+		return ""
 	}
-	return ""
 }
 
 // IsValidDatePartString 检查字符串是否为有效的 paginationV1.DatePart 枚举值

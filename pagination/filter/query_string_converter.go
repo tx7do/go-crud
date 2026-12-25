@@ -336,60 +336,44 @@ func (qsc *QueryStringConverter) MakeFieldFilter(filterExpr *paginationV1.Filter
 		filterCondition := &paginationV1.FilterCondition{}
 
 		//var cond *sql.Predicate
-		if qsc.hasDatePart(op1) {
-			if qsc.isJsonFieldKey(field) {
-				jsonFields := qsc.splitJsonFieldKey(field)
-				if len(jsonFields) == 2 {
-					filterCondition.Field = jsonFields[0]
-					filterCondition.JsonPath = &jsonFields[1]
-					filterCondition.ValueOneof = &paginationV1.FilterCondition_JsonValue{JsonValue: pagination.AnyToStructValue(value)}
-				} else {
-					filterCondition.Field = field
-					filterCondition.ValueOneof = &paginationV1.FilterCondition_Value{Value: pagination.AnyToString(value)}
-				}
-			} else {
-				filterCondition.Field = field
-				filterCondition.ValueOneof = &paginationV1.FilterCondition_Value{Value: pagination.AnyToString(value)}
-			}
-
-			filterCondition.DatePart = ConverterStringToDatePart(op1)
-
-			if qsc.hasOperations(op2) {
-				operator := ConverterStringToOperator(op2)
-				filterCondition.Op = operator
-				filterExpr.Conditions = append(filterExpr.Conditions, filterCondition)
-				return nil
-			}
-
-			// fail-closed：无法识别的第三段不再静默丢弃条件
-			return fmt.Errorf("unknown query operator %q in key %q", op2, strings.Join(keys, "__"))
-		} else {
-			// JSON字段
-			if qsc.isJsonFieldKey(field) {
-				jsonFields := qsc.splitJsonFieldKey(field)
-				if len(jsonFields) == 2 {
-					filterCondition.Field = jsonFields[0]
-					filterCondition.JsonPath = &jsonFields[1]
-					filterCondition.ValueOneof = &paginationV1.FilterCondition_JsonValue{JsonValue: pagination.AnyToStructValue(value)}
-				} else {
-					filterCondition.Field = field
-					filterCondition.ValueOneof = &paginationV1.FilterCondition_Value{Value: pagination.AnyToString(value)}
-				}
-			} else {
-				filterCondition.Field = field
-				filterCondition.ValueOneof = &paginationV1.FilterCondition_Value{Value: pagination.AnyToString(value)}
-			}
-
-			if qsc.hasOperations(op2) {
-				operator := ConverterStringToOperator(op2)
-				filterCondition.Op = operator
-				filterExpr.Conditions = append(filterExpr.Conditions, filterCondition)
-				return nil
-			}
-
-			// fail-closed：无法识别的第三段不再静默丢弃条件
-			return fmt.Errorf("unknown query operator %q in key %q", op2, strings.Join(keys, "__"))
+		if !qsc.hasDatePart(op1) {
+			// fail-closed：三段式查询的第二段若不是合法 DatePart，不再静默丢弃
+			return fmt.Errorf("unknown date part %q in key %q", op1, strings.Join(keys, "__"))
 		}
+
+		if qsc.isJsonFieldKey(field) {
+			jsonFields := qsc.splitJsonFieldKey(field)
+			if len(jsonFields) == 2 {
+				filterCondition.Field = jsonFields[0]
+				filterCondition.JsonPath = &jsonFields[1]
+				filterCondition.ValueOneof = &paginationV1.FilterCondition_JsonValue{JsonValue: pagination.AnyToStructValue(value)}
+			} else {
+				filterCondition.Field = field
+				filterCondition.ValueOneof = &paginationV1.FilterCondition_Value{Value: pagination.AnyToString(value)}
+			}
+		} else {
+			filterCondition.Field = field
+			switch v := value.(type) {
+			case []any:
+				for i := range v {
+					filterCondition.Values = append(filterCondition.Values, pagination.AnyToString(v[i]))
+				}
+			default:
+				filterCondition.ValueOneof = &paginationV1.FilterCondition_Value{Value: pagination.AnyToString(value)}
+			}
+		}
+
+		filterCondition.DatePart = ConverterStringToDatePart(op1)
+
+		if qsc.hasOperations(op2) {
+			operator := ConverterStringToOperator(op2)
+			filterCondition.Op = operator
+			filterExpr.Conditions = append(filterExpr.Conditions, filterCondition)
+			return nil
+		}
+
+		// fail-closed：无法识别的第三段不再静默丢弃条件
+		return fmt.Errorf("unknown query operator %q in key %q", op2, strings.Join(keys, "__"))
 
 	default:
 		// fail-closed：超过三段（field__op1__op2__extra）不再静默丢弃

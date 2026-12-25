@@ -22,11 +22,11 @@ func NewPagePaginator() *PagePaginator {
 // size 超过 MaxLimit 时钳制到上限；size 无效（<= 0）时交给 builder.SetPage
 // 归一化为默认页大小。
 func (p *PagePaginator) BuildClause(builder *query.Builder, page, size int) *query.Builder {
-	p.impl.
+	impl := paginator.NewPagePaginatorWithDefault().
 		WithPage(page).
 		WithSize(size)
 
-	lim := p.impl.Limit()
+	lim := impl.Limit()
 	if lim <= 0 {
 		return builder
 	}
@@ -37,6 +37,6 @@ func (p *PagePaginator) BuildClause(builder *query.Builder, page, size int) *que
 		return builder
 	}
 
-	builder.SetPage(p.impl.Page(), lim)
+	builder.SetPage(impl.Page(), lim)
 	return builder
 }

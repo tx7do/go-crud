@@ -168,7 +168,15 @@ func (sf StructuredFilter) condExpr(db *gorm.DB, cond *paginationV1.FilterCondit
 	}
 
 	var field string
-	if strings.Contains(cond.GetField(), ".") {
+	if jp := cond.GetJsonPath(); jp != "" {
+		// 支持 QueryStringConverter 产生的 Field + JsonPath 分离结构
+		col := stringcase.ToSnakeCase(cond.GetField())
+		exprStr, _ := sf.processor.JsonbFieldExpr(db, jp, col)
+		if exprStr == "" {
+			return "", nil, fmt.Errorf("invalid filter field %q", cond.GetField()+"."+jp)
+		}
+		field = exprStr
+	} else if strings.Contains(cond.GetField(), ".") {
 		// 支持 JSON 字段 (e.g. preferences.daily_email)
 		parts := strings.SplitN(cond.GetField(), ".", 2)
 		col := stringcase.ToSnakeCase(parts[0])

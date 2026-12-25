@@ -21,16 +21,19 @@ func NewOffsetPaginator() *OffsetPaginator {
 // BuildDB 根据传入的 offset/limit 更新内部状态并返回用于 GORM 的函数
 // 使用方式示例： db = paginator.BuildDB(offset, limit)(db)
 func (p *OffsetPaginator) BuildDB(offset, limit int) func(*gorm.DB) *gorm.DB {
-	p.impl.
+	impl := paginator.NewOffsetPaginatorWithDefault().
 		WithOffset(offset).
 		WithLimit(limit)
+
+	off := impl.Offset()
+	lim := impl.Limit()
 
 	return func(db *gorm.DB) *gorm.DB {
 		if db == nil {
 			return db
 		}
 		return db.
-			Offset(p.impl.Offset()).
-			Limit(p.impl.Limit())
+			Offset(off).
+			Limit(lim)
 	}
 }

@@ -18,13 +18,16 @@ func NewPagePaginator() *PagePaginator {
 }
 
 func (p *PagePaginator) BuildSelector(page, pageSize int) func(*sql.Selector) {
-	p.impl.
+	impl := paginator.NewPagePaginatorWithDefault().
 		WithPage(page).
 		WithSize(pageSize)
 
+	off := impl.Offset()
+	lim := impl.Limit()
+
 	return func(s *sql.Selector) {
 		s.
-			Offset(p.impl.Offset()).
-			Limit(p.impl.Limit())
+			Offset(off).
+			Limit(lim)
 	}
 }

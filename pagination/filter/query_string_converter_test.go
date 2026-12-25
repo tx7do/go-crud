@@ -490,4 +490,37 @@ func TestParseQuery_In(t *testing.T) {
 			},
 		},
 	}
+
+	if !proto.Equal(want, got) {
+		t.Fatalf("Convert NOT_IN operator -> mismatch:\n%s", cmp.Diff(want, got, protocmp.Transform()))
+	}
+}
+
+func TestParseQuery_DatePartUnknownAndSliceValue(t *testing.T) {
+	qsc := NewQueryStringConverter()
+
+	// 回归测试：未知 DatePart 不应被静默丢弃
+	if _, err := qsc.Convert(`{"created_at__yar__eq":"2023"}`); err == nil {
+		t.Fatal("expected error for unknown date part")
+	}
+
+	// 回归测试：三段式 DatePart 支持 []any 值列表（如 IN）
+	got, err := qsc.Convert(`{"created_at__year__in":["2023","2024"]}`)
+	if err != nil {
+		t.Fatalf("Convert date part IN error: %v", err)
+	}
+	want := &paginationV1.FilterExpr{
+		Type: paginationV1.ExprType_AND,
+		Conditions: []*paginationV1.FilterCondition{
+			{
+				Field:    "created_at",
+				Op:       paginationV1.Operator_IN,
+				DatePart: dpPtr(paginationV1.DatePart_YEAR),
+				Values:   []string{"2023", "2024"},
+			},
+		},
+	}
+	if !proto.Equal(want, got) {
+		t.Fatalf("Convert date part IN -> mismatch:\n%s", cmp.Diff(want, got, protocmp.Transform()))
+	}
 }

@@ -68,6 +68,9 @@ func NewRepository[DTO any, ENTITY any](client *Client, collection string, mappe
 
 // ListWithPaging 针对 paginationV1.PagingRequest 的列表查询（兼容 Query/OrQuery/FilterExpr）
 func (r *Repository[DTO, ENTITY]) ListWithPaging(ctx context.Context, req *paginationV1.PagingRequest) ([]*DTO, int64, error) {
+	if req == nil {
+		return nil, 0, errors.New("paging request is nil")
+	}
 	if r.client == nil {
 		return nil, 0, errors.New("mongodb database is nil")
 	}
@@ -118,6 +121,12 @@ func (r *Repository[DTO, ENTITY]) ListWithPaging(ctx context.Context, req *pagin
 		return nil, 0, err
 	}
 
+	// 计数（在应用分页/游标条件之前统计符合过滤条件的总数）
+	total, err := r.Count(ctx, qb)
+	if err != nil {
+		return nil, 0, err
+	}
+
 	// pagination
 	if !req.GetNoPaging() {
 		if req.Page != nil && req.PageSize != nil {
@@ -133,14 +142,8 @@ func (r *Repository[DTO, ENTITY]) ListWithPaging(ctx context.Context, req *pagin
 		qb.SetLimit(int64(paginator.NoPagingMaxLimit))
 	}
 
-	// 计数
-	total, err := r.Count(ctx, qb)
-	if err != nil {
-		return nil, 0, err
-	}
-
-	// 执行查询
-	filterDoc, _, err := qb.BuildFind()
+	// 执行查询（传递 FindOptions，包含 Projection / Sort / Skip / Limit）
+	filterDoc, findOpts, err := qb.BuildFind()
 	if err != nil {
 		return nil, 0, err
 	}
@@ -149,7 +152,12 @@ func (r *Repository[DTO, ENTITY]) ListWithPaging(ctx context.Context, req *pagin
 	}
 
 	var results []*ENTITY
-	if err = r.client.Find(ctx, r.collection, filterDoc, &results); err != nil {
+	if findOpts != nil {
+		err = r.client.Find(ctx, r.collection, filterDoc, &results, findOpts)
+	} else {
+		err = r.client.Find(ctx, r.collection, filterDoc, &results)
+	}
+	if err != nil {
 		log.Error(context.Background(), fmt.Sprintf("find failed: %v", err))
 		return nil, 0, err
 	}
@@ -164,6 +172,9 @@ func (r *Repository[DTO, ENTITY]) ListWithPaging(ctx context.Context, req *pagin
 
 // ListWithPagination 针对 paginationV1.PaginationRequest 的列表查询
 func (r *Repository[DTO, ENTITY]) ListWithPagination(ctx context.Context, req *paginationV1.PaginationRequest) ([]*DTO, int64, error) {
+	if req == nil {
+		return nil, 0, errors.New("pagination request is nil")
+	}
 	if r.client == nil {
 		return nil, 0, errors.New("mongodb database is nil")
 	}
@@ -214,6 +225,12 @@ func (r *Repository[DTO, ENTITY]) ListWithPagination(ctx context.Context, req *p
 		return nil, 0, err
 	}
 
+	// 计数（在应用分页/游标条件之前统计符合过滤条件的总数）
+	total, err := r.Count(ctx, qb)
+	if err != nil {
+		return nil, 0, err
+	}
+
 	// pagination
 	switch req.GetPaginationType().(type) {
 	case *paginationV1.PaginationRequest_OffsetBased:
@@ -229,14 +246,8 @@ func (r *Repository[DTO, ENTITY]) ListWithPagination(ctx context.Context, req *p
 		}
 	}
 
-	// 计数
-	total, err := r.Count(ctx, qb)
-	if err != nil {
-		return nil, 0, err
-	}
-
-	// 执行查询
-	filterDoc, _, err := qb.BuildFind()
+	// 执行查询（传递 FindOptions，包含 Projection / Sort / Skip / Limit）
+	filterDoc, findOpts, err := qb.BuildFind()
 	if err != nil {
 		return nil, 0, err
 	}
@@ -245,7 +256,12 @@ func (r *Repository[DTO, ENTITY]) ListWithPagination(ctx context.Context, req *p
 	}
 
 	var results []*ENTITY
-	if err = r.client.Find(ctx, r.collection, filterDoc, &results); err != nil {
+	if findOpts != nil {
+		err = r.client.Find(ctx, r.collection, filterDoc, &results, findOpts)
+	} else {
+		err = r.client.Find(ctx, r.collection, filterDoc, &results)
+	}
+	if err != nil {
 		log.Error(context.Background(), fmt.Sprintf("find failed: %v", err))
 		return nil, 0, err
 	}
@@ -283,7 +299,7 @@ func (r *Repository[DTO, ENTITY]) Get(ctx context.Context, qb *query.Builder, vi
 		}
 	}
 
-	filterDoc, _, err := qb.BuildFindOne()
+	filterDoc, findOneOpts, err := qb.BuildFindOne()
 	if err != nil {
 		return nil, err
 	}
@@ -292,7 +308,12 @@ func (r *Repository[DTO, ENTITY]) Get(ctx context.Context, qb *query.Builder, vi
 	}
 
 	var ent ENTITY
-	if err = r.client.FindOne(ctx, r.collection, filterDoc, &ent); err != nil {
+	if findOneOpts != nil {
+		err = r.client.FindOne(ctx, r.collection, filterDoc, &ent, findOneOpts)
+	} else {
+		err = r.client.FindOne(ctx, r.collection, filterDoc, &ent)
+	}
+	if err != nil {
 		log.Error(context.Background(), fmt.Sprintf("find one failed: %v", err))
 		return nil, err
 	}
@@ -344,6 +365,9 @@ func (r *Repository[DTO, ENTITY]) BatchCreate(ctx context.Context, dtos []*DTO) 
 	docs := make([]any, 0, len(dtos))
 	ents := make([]*ENTITY, 0, len(dtos))
 	for _, d := range dtos {
+		if d == nil {
+			continue
+		}
 		e := r.mapper.ToEntity(d)
 		// 租户强制：每个实体在租户业务视图下强制覆盖 tenant_id。
 		if err := viewer.EnforceOnScopedInstance(ctx, e); err != nil {
@@ -351,6 +375,9 @@ func (r *Repository[DTO, ENTITY]) BatchCreate(ctx context.Context, dtos []*DTO) 
 		}
 		ents = append(ents, e)
 		docs = append(docs, e)
+	}
+	if len(docs) == 0 {
+		return nil, nil
 	}
 
 	if _, err := r.client.InsertMany(ctx, r.collection, docs); err != nil {

@@ -11,9 +11,15 @@ func WithAuditor(ctx context.Context, a Auditor) context.Context {
 
 // FromContext 从 context 中提取 Context
 func FromContext(ctx context.Context) (Auditor, bool) {
+	if ctx == nil {
+		return nil, false
+	}
 	v := ctx.Value(contextKey{})
 	vc, ok := v.(Auditor)
-	return vc, ok
+	if !ok || vc == nil {
+		return nil, false
+	}
+	return vc, true
 }
 
 // MustFromContext 从 context 中提取 Auditor，若不存在则返回一个默认的空实现

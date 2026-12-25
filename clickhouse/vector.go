@@ -62,6 +62,9 @@ func buildVectorSearchSQL(table, baseWhere string, q *vector.Query) (string, err
 	if table == "" {
 		return "", errors.New("table is empty")
 	}
+	if strings.ContainsRune(q.Field, '`') {
+		return "", fmt.Errorf("invalid vector field %q", q.Field)
+	}
 
 	sql := "SELECT * FROM " + table
 	bw := strings.TrimSpace(baseWhere)
@@ -150,7 +153,7 @@ func (r *Repository[DTO, ENTITY]) SearchByVector(
 		return nil, fmt.Errorf("invalid vector query: %w", err)
 	}
 
-	// 展开单个切片参数为独立参数（与 Count 约定一致）
+	// 展开单个切片参数为独立参数，并同步展开 IN (?) 占位符（与 Count 约定一致）
 	if len(whereArgs) == 1 {
 		v := reflect.ValueOf(whereArgs[0])
 		if v.IsValid() && v.Kind() == reflect.Slice {
@@ -158,6 +161,7 @@ func (r *Repository[DTO, ENTITY]) SearchByVector(
 			for i := 0; i < v.Len(); i++ {
 				expanded[i] = v.Index(i).Interface()
 			}
+			baseWhere = expandINPlaceholders(baseWhere, len(expanded))
 			whereArgs = expanded
 		}
 	}

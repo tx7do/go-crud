@@ -120,3 +120,19 @@ func TestOrderByStringConverter_Convert_AIPFormat(t *testing.T) {
 		})
 	}
 }
+
+func TestOrderByStringConverter_JsonWhitespaceDashSkipped(t *testing.T) {
+	obc := NewOrderByStringConverter()
+	// 回归测试："-   " 不应产生 Field="" 的 DESC 排序项
+	got, err := obc.Convert(`["-   ", "  -createdAt  ", "   ", "name"]`)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	want := []*paginationV1.Sorting{
+		{Field: "created_at", Direction: paginationV1.Sorting_DESC},
+		{Field: "name", Direction: paginationV1.Sorting_ASC},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %#v, want %#v", got, want)
+	}
+}

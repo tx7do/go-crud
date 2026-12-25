@@ -120,7 +120,7 @@ func (r *Repository[DTO, ENTITY]) generateListCacheKey(vc viewer.Context, req *p
 		sig.WriteString(fmt.Sprintf("tlast:%d:", lastID))
 	}
 
-	// 2. Filter 表达式（使用 protobuf Marshal）
+	// 2. Filter 表达式 / 字符串过滤器（Query / Filter 同样必须纳入 key，避免不同查询条件碰撞）
 	if req.GetFilterExpr() != nil {
 		filterBytes, err := proto.Marshal(req.GetFilterExpr())
 		if err != nil {
@@ -128,10 +128,19 @@ func (r *Repository[DTO, ENTITY]) generateListCacheKey(vc viewer.Context, req *p
 		}
 		sig.WriteString(fmt.Sprintf("f:%s:", base64.RawURLEncoding.EncodeToString(filterBytes)))
 	}
+	if q := req.GetQuery(); q != "" {
+		sig.WriteString(fmt.Sprintf("q:%s:", q))
+	}
+	if f := req.GetFilter(); f != "" {
+		sig.WriteString(fmt.Sprintf("fs:%s:", f))
+	}
+	if req.GetNoPaging() {
+		sig.WriteString("np:1:")
+	}
 
 	// 3. OrderBy / Sorting
-	for _, ob := range req.GetOrderBy() {
-		sig.WriteString(fmt.Sprintf("ob:%d:", ob))
+	if ob := req.GetOrderBy(); ob != "" {
+		sig.WriteString(fmt.Sprintf("ob:%s:", ob))
 	}
 	for _, sort := range req.GetSorting() {
 		sig.WriteString(fmt.Sprintf("s:%s:%s:", sort.GetField(), sort.GetDirection()))
@@ -294,13 +303,7 @@ func (r *Repository[DTO, ENTITY]) ListWithPagingCache(
 		return r.ListWithPaging(ctx, db, req)
 	}
 
-	var cached *PagingResult[DTO]
-	cached, err = r.cacheSupportList.Cache.Get(ctx, cacheKey)
-	if err == nil && cached != nil {
-		return cached, nil
-	}
-
-	// 使用 GetOrLoad 加载列表
+	// 使用 GetOrLoad 加载列表（直接复用 SingleFlight 与命中指标，避免二次 Redis GET）
 	// 注意：这里缓存的是整个分页结果（包含 total）
 	pageResult, err := r.cacheSupportList.GetOrLoad(
 		ctx,

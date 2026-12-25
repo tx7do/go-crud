@@ -155,7 +155,7 @@ func (r *Repository[
 		sig.WriteString(fmt.Sprintf("tlast:%d:", lastID))
 	}
 
-	// 2. Filter 表达式（使用 protobuf Marshal）
+	// 2. Filter 表达式 / 字符串过滤器（Query / Filter 同样必须纳入 key，避免不同查询条件碰撞）
 	if req.GetFilterExpr() != nil {
 		filterBytes, err := proto.Marshal(req.GetFilterExpr())
 		if err != nil {
@@ -163,10 +163,19 @@ func (r *Repository[
 		}
 		sig.WriteString(fmt.Sprintf("f:%s:", base64.RawURLEncoding.EncodeToString(filterBytes)))
 	}
+	if q := req.GetQuery(); q != "" {
+		sig.WriteString(fmt.Sprintf("q:%s:", q))
+	}
+	if f := req.GetFilter(); f != "" {
+		sig.WriteString(fmt.Sprintf("fs:%s:", f))
+	}
+	if req.GetNoPaging() {
+		sig.WriteString("np:1:")
+	}
 
 	// 3. OrderBy / Sorting
-	for _, ob := range req.GetOrderBy() {
-		sig.WriteString(fmt.Sprintf("ob:%d:", ob))
+	if ob := req.GetOrderBy(); ob != "" {
+		sig.WriteString(fmt.Sprintf("ob:%s:", ob))
 	}
 	for _, sort := range req.GetSorting() {
 		sig.WriteString(fmt.Sprintf("s:%s:%s:", sort.GetField(), sort.GetDirection()))
@@ -226,7 +235,7 @@ func (r *Repository[
 		}
 	}
 
-	// 2. Filter 表达式
+	// 2. Filter 表达式 / 字符串过滤器（Query / Filter 同样必须纳入 key）
 	if req.GetFilterExpr() != nil {
 		filterBytes, err := proto.Marshal(req.GetFilterExpr())
 		if err != nil {
@@ -234,10 +243,16 @@ func (r *Repository[
 		}
 		sig.WriteString(fmt.Sprintf("f:%s:", base64.RawURLEncoding.EncodeToString(filterBytes)))
 	}
+	if q := req.GetQuery(); q != "" {
+		sig.WriteString(fmt.Sprintf("q:%s:", q))
+	}
+	if f := req.GetFilter(); f != "" {
+		sig.WriteString(fmt.Sprintf("fs:%s:", f))
+	}
 
 	// 3. OrderBy / Sorting
-	for _, ob := range req.GetOrderBy() {
-		sig.WriteString(fmt.Sprintf("ob:%d:", ob))
+	if ob := req.GetOrderBy(); ob != "" {
+		sig.WriteString(fmt.Sprintf("ob:%s:", ob))
 	}
 	for _, sort := range req.GetSorting() {
 		sig.WriteString(fmt.Sprintf("s:%s:%s:", sort.GetField(), sort.GetDirection()))

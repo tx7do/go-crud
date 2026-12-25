@@ -173,4 +173,12 @@ func TestConverterDatePartToString(t *testing.T) {
 			t.Fatalf("ConverterDatePartToString(%v) = %q, want one of %v", c.in, got, c.want)
 		}
 	}
+
+	// 回归测试：多次调用结果必须稳定确定
+	dp := paginationV1.DatePart_YEAR
+	for i := 0; i < 50; i++ {
+		if got := ConverterDatePartToString(&dp); got != "year" {
+			t.Fatalf("ConverterDatePartToString(YEAR) = %q, want deterministic \"year\"", got)
+		}
+	}
 }
