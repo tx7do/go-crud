@@ -57,6 +57,9 @@ func NewRepository[DTO any, ENTITY any](client *Client, collection string) *Repo
 
 // ListWithPaging 针对 paginationV1.PagingRequest 的列表查询（兼容 Query/OrQuery/FilterExpr）
 func (r *Repository[DTO, ENTITY]) ListWithPaging(ctx context.Context, req *paginationV1.PagingRequest) ([]*DTO, int64, error) {
+	if req == nil {
+		return nil, 0, errors.New("paging request is nil")
+	}
 	if r.client == nil {
 		return nil, 0, errors.New("influxdb database is nil")
 	}
@@ -128,6 +131,9 @@ func (r *Repository[DTO, ENTITY]) ListWithPaging(ctx context.Context, req *pagin
 
 // ListWithPagination 针对 paginationV1.PaginationRequest 的列表查询
 func (r *Repository[DTO, ENTITY]) ListWithPagination(ctx context.Context, req *paginationV1.PaginationRequest) ([]*DTO, int64, error) {
+	if req == nil {
+		return nil, 0, errors.New("pagination request is nil")
+	}
 	if r.client == nil {
 		return nil, 0, errors.New("influxdb database is nil")
 	}
