@@ -189,7 +189,7 @@ func ApplyNilFieldMask[T interface {
 	updateMask *fieldmaskpb.FieldMask,
 	builder T,
 ) {
-	if updateMask == nil {
+	if msg == nil || updateMask == nil {
 		return
 	}
 

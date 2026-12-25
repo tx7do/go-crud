@@ -13,6 +13,9 @@ import (
 
 // ParseErrorMessage 解析 Elasticsearch 错误消息
 func ParseErrorMessage(body io.ReadCloser) (*ErrorResponse, error) {
+	if body == nil {
+		return nil, ErrUnmarshalResponse
+	}
 	defer body.Close()
 
 	var errorResponse ErrorResponse
