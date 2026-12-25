@@ -14,6 +14,7 @@ import (
 	"github.com/tx7do/go-utils/stringcase"
 
 	paginationV1 "github.com/tx7do/go-crud/api/gen/go/pagination/v1"
+	paginationFilter "github.com/tx7do/go-crud/pagination/filter"
 )
 
 var jsonKeyPattern = regexp.MustCompile(`^[A-Za-z0-9_\.]+$`)
@@ -639,21 +640,18 @@ func (poc Processor) DatePart(db *gorm.DB, datePart, field string) *gorm.DB {
 	part := strings.ToUpper(datePart)
 	switch strings.ToLower(db.Dialector.Name()) {
 	case "postgres":
-		return db.Where(fmt.Sprintf("EXTRACT('%s' FROM %s) IS NOT NULL", part, field))
+		// PostgreSQL EXTRACT(YEAR FROM col) 不加单引号
+		return db.Where(fmt.Sprintf("EXTRACT(%s FROM %s) IS NOT NULL", part, field))
 	case "mysql":
 		return db.Where(fmt.Sprintf("%s(%s) IS NOT NULL", part, field))
 	default:
-		return db.Where(fmt.Sprintf("EXTRACT('%s' FROM %s) IS NOT NULL", part, field))
+		return db.Where(fmt.Sprintf("EXTRACT(%s FROM %s) IS NOT NULL", part, field))
 	}
 }
 
-// IsValidDatePartString 简单验证 date part 来源（与 paginator 共用逻辑可替换）
+// IsValidDatePartString 验证 date part 是否为合法枚举值（复用 pagination/filter 白名单）
 func IsValidDatePartString(s string) bool {
-	if s == "" {
-		return false
-	}
-	// 允许字母与下划线
-	return regexp.MustCompile(`^[A-Za-z_]+$`).MatchString(s)
+	return paginationFilter.IsValidDatePartString(s)
 }
 
 // --- JSONB 相关 ---
