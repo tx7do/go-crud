@@ -108,7 +108,7 @@ func NewRepository[
 
 // PagingResult 是通用的分页返回结构，包含 items 和 total 字段
 type PagingResult[E any] struct {
-	Items []*E   `json:"items"`
+	Items []*E  `json:"items"`
 	Total int64 `json:"total"`
 }
 

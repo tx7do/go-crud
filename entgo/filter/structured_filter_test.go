@@ -875,7 +875,7 @@ func TestStructuredFilter_FieldAllowlist(t *testing.T) {
 
 // TestJsonPathValueBinding 回归：JSONB 点路径条件的值填在 ValueOneof.JsonValue
 // （google.protobuf.Value）里，算子必须解析它而不是只读普通 Value——
-// 否则 CONTAINS 退化成 LIKE '%%'（恒真）、EQ 退化成 = ''（恒假），条件形同虚设。
+// 否则 CONTAINS 退化成 LIKE '%%'（恒真）、EQ 退化成 = ”（恒假），条件形同虚设。
 func TestJsonPathValueBinding(t *testing.T) {
 	sf := NewStructuredFilter()
 

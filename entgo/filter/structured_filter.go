@@ -32,7 +32,7 @@ func NewStructuredFilter() *StructuredFilter {
 // strValue 解析条件的比较值字符串：优先普通 Value；JSONB 点路径条件的值由
 // query_string_converter 填在 ValueOneof.JsonValue（google.protobuf.Value）里，
 // 不做解析的话各算子拿到的是空串——CONTAINS 退化成 LIKE '%%'（恒真）、
-// EQ 退化成 = ''（恒假），条件形同虚设。
+// EQ 退化成 = ”（恒假），条件形同虚设。
 func (sf StructuredFilter) strValue(cond *paginationV1.FilterCondition) string {
 	if v := cond.GetValue(); v != "" {
 		return v
