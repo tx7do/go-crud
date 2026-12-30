@@ -1,7 +1,7 @@
 <p align="center">
   <h1 align="center">go-crud · Universal Data Access Layer Toolkit</h1>
   <p align="center">
-    <strong>A single generic Repository interface to unify 15 data storage engines</strong>
+    <strong>A single generic Repository interface to unify 16 data storage engines</strong>
   </p>
   <p align="center">
     <em>Stop writing boilerplate — let every line of code focus on business value</em>
@@ -23,7 +23,7 @@
 
 ## Highlights
 
-- **Unified Data Access Layer**: A single generic Repository interface covering GORM, Ent, MongoDB, ClickHouse, Apache Doris, Elasticsearch, OpenSearch, Meilisearch, Typesense, Qdrant, Milvus, Weaviate, Neo4j, InfluxDB, and Cassandra — fifteen data engines in total, say goodbye to repetitive boilerplate
+- **Unified Data Access Layer**: A single generic Repository interface covering GORM, Ent, MongoDB, ClickHouse, Apache Doris, Elasticsearch, OpenSearch, Meilisearch, Typesense, Chroma, Qdrant, Milvus, Weaviate, Neo4j, InfluxDB, and Cassandra — sixteen data engines in total, say goodbye to repetitive boilerplate
 - **Three Pagination Strategies**: Offset / Page / Token pagination modes for traditional web paging, RESTful APIs, and infinite-scroll scenarios
 - **Structured Filter Engine**: 28 operators with AND/OR multi-level nesting, supporting both JSON and Google AIP filter syntaxes with parameterized queries to prevent SQL injection
 - **Protocol Buffers Contract**: Standardized pagination, filtering, and sorting definitions via Protobuf — a natural fit for gRPC microservices; interfaces as documentation
@@ -49,6 +49,7 @@
 | [OpenSearch](./opensearch) | Search Engine | ✅ | Open-source ES alternative, vector search, security analytics |
 | [Meilisearch](./meilisearch) | Search Engine | ✅ | Out-of-the-box full-text search, highlighted results, facet distributions, synchronized async tasks |
 | [Typesense](./typesense) | Search Engine | ✅ | Typo-tolerant full-text search, schema-first collections, native filter-based updates/deletes |
+| [Chroma](./chroma) | Vector Database | ✅ | AI-native vector search, document+metadata hybrid filtering, row-level tenant isolation |
 | [Qdrant](./qdrant) | Vector Database | ✅ | RAG retrieval, semantic search, recommendation recall, multi-tenant vector isolation |
 | [Milvus](./milvus) | Vector Database | ✅ | RAG retrieval, semantic search, recommendation recall, multi-tenant vector isolation |
 | [Weaviate](./weaviate) | Vector Database | ✅ | RAG retrieval, semantic search, multi-tenant vector isolation (GraphQL search) |
@@ -104,6 +105,7 @@ graph TB
         OS["OpenSearch"]
         Meili["Meilisearch"]
         TS["Typesense"]
+        Chroma["Chroma"]
         Qdrant["Qdrant"]
         Milvus["Milvus"]
         Weaviate["Weaviate"]
@@ -145,6 +147,7 @@ go-crud/
 ├── elasticsearch/                # Elasticsearch client and utilities
 ├── meilisearch/                  # Meilisearch data access layer (full-text search · generic repository · tenant isolation)
 ├── typesense/                    # Typesense data access layer (full-text search · generic repository · tenant isolation)
+├── chroma/                       # Chroma data access layer (vector search · generic repository · tenant isolation)
 ├── opensearch/                   # OpenSearch client and utilities
 ├── qdrant/                       # Qdrant data access layer (vector search · tenant isolation)
 ├── milvus/                       # Milvus data access layer (vector search · tenant isolation)
@@ -420,7 +423,7 @@ result, _ := repo.ListWithPaging(ctx, db, &paginationV1.PagingRequest{
 
 | Feature | go-crud | Hand-written Repository | Other CRUD Libraries |
 |---------|---------|------------------------|---------------------|
-| Multi-engine unified API | ✅ 15 engines | ❌ Write each manually | ❌ Usually one engine |
+| Multi-engine unified API | ✅ 16 engines | ❌ Write each manually | ❌ Usually one engine |
 | Generic type safety | ✅ Bidirectional DTO ↔ Entity mapping | ⚠️ Varies | ⚠️ Partial |
 | Protocol Buffers contract | ✅ Standardized interface definitions | ❌ | ❌ |
 | Structured filter engine | ✅ 28 operators + AND/OR nesting | ❌ | ⚠️ Basic filtering |

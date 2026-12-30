@@ -1,7 +1,7 @@
 <p align="center">
   <h1 align="center">go-crud · 通用数据访问层工具库</h1>
   <p align="center">
-    <strong>一套泛型 Repository 接口，统一驾驭 15 种数据存储引擎</strong>
+    <strong>一套泛型 Repository 接口，统一驾驭 16 种数据存储引擎</strong>
   </p>
   <p align="center">
     <em>让数据操作不再是重复劳动，让每一行代码都聚焦业务价值</em>
@@ -23,7 +23,7 @@
 
 ## 项目亮点
 
-- **统一数据访问层**：一套泛型 Repository 接口，覆盖 GORM、Ent、MongoDB、ClickHouse、Apache Doris、Elasticsearch、OpenSearch、Meilisearch、Typesense、Qdrant、Milvus、Weaviate、Neo4j、InfluxDB、Cassandra 十五大数据引擎，告别重复 Boilerplate
+- **统一数据访问层**：一套泛型 Repository 接口，覆盖 GORM、Ent、MongoDB、ClickHouse、Apache Doris、Elasticsearch、OpenSearch、Meilisearch、Typesense、Chroma、Qdrant、Milvus、Weaviate、Neo4j、InfluxDB、Cassandra 十六大数据引擎，告别重复 Boilerplate
 - **三种分页策略**：Offset / Page / Token 三种分页模式，从传统 Web 分页到无限滚动，全场景覆盖
 - **结构化过滤引擎**：28 种操作符，支持 AND/OR 多层嵌套，同时兼容 JSON 与 Google AIP 两种过滤语法，参数化查询杜绝 SQL 注入
 - **Protocol Buffers 契约**：基于 Protobuf 定义标准化的分页、过滤、排序协议，天然适配 gRPC 微服务架构，接口即文档
@@ -49,6 +49,7 @@
 | [OpenSearch](./opensearch) | 搜索引擎 | ✅ | Elasticsearch 开源替代、向量检索、安全分析 |
 | [Meilisearch](./meilisearch) | 搜索引擎 | ✅ | 开箱即用全文检索、高亮搜索、Facet 分布、异步任务同步化 |
 | [Typesense](./typesense) | 搜索引擎 | ✅ | 容错优先全文检索、schema-first、原生按过滤更新/删除 |
+| [Chroma](./chroma) | 向量数据库 | ✅ | AI 原生向量检索、文档+元数据混合过滤、多租户行级隔离 |
 | [Qdrant](./qdrant) | 向量数据库 | ✅ | RAG 检索、语义搜索、推荐召回、多租户向量隔离 |
 | [Milvus](./milvus) | 向量数据库 | ✅ | RAG 检索、语义搜索、推荐召回、多租户向量隔离 |
 | [Weaviate](./weaviate) | 向量数据库 | ✅ | RAG 检索、语义搜索、多租户向量隔离（GraphQL 检索） |
@@ -104,6 +105,7 @@ graph TB
         OS["OpenSearch"]
         Meili["Meilisearch"]
         TS["Typesense"]
+        Chroma["Chroma"]
         Qdrant["Qdrant"]
         Milvus["Milvus"]
         Weaviate["Weaviate"]
@@ -146,6 +148,7 @@ go-crud/
 ├── opensearch/                   # OpenSearch 客户端与工具
 ├── meilisearch/                  # Meilisearch 数据访问层 (全文检索 · 泛型仓库 · 租户隔离)
 ├── typesense/                    # Typesense 数据访问层 (全文检索 · 泛型仓库 · 租户隔离)
+├── chroma/                       # Chroma 数据访问层 (向量检索 · 泛型仓库 · 租户隔离)
 ├── qdrant/                       # Qdrant 数据访问层 (向量检索 · 租户隔离)
 ├── milvus/                       # Milvus 数据访问层 (向量检索 · 租户隔离)
 ├── weaviate/                     # Weaviate 数据访问层 (向量检索 · 租户隔离)
@@ -420,7 +423,7 @@ result, _ := repo.ListWithPaging(ctx, db, &paginationV1.PagingRequest{
 
 | 特性 | go-crud | 纯手写 Repository | 其他 CRUD 库 |
 |------|---------|-------------------|-------------|
-| 多引擎统一 API | ✅ 15 种引擎 | ❌ 每种手写 | ❌ 通常只支持一种 |
+| 多引擎统一 API | ✅ 16 种引擎 | ❌ 每种手写 | ❌ 通常只支持一种 |
 | 泛型类型安全 | ✅ DTO ↔ Entity 双向映射 | ⚠️ 视实现而定 | ⚠️ 部分支持 |
 | Protocol Buffers 契约 | ✅ 标准化接口定义 | ❌ | ❌ |
 | 结构化过滤引擎 | ✅ 28 操作符 + AND/OR 嵌套 | ❌ | ⚠️ 基础过滤 |

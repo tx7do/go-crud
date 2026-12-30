@@ -1,7 +1,7 @@
 <p align="center">
   <h1 align="center">go-crud · ユニバーサルデータアクセスレイヤーツールキット</h1>
   <p align="center">
-    <strong>単一のジェネリック Repository インターフェースで15のデータストレージエンジンを統一</strong>
+    <strong>単一のジェネリック Repository インターフェースで16のデータストレージエンジンを統一</strong>
   </p>
   <p align="center">
     <em>ボイラープレートの繰り返しを終わりに — すべてのコード行をビジネス価値に集中</em>
@@ -23,7 +23,7 @@
 
 ## プロジェクトの特徴
 
-- **統一データアクセスレイヤー**：単一のジェネリック Repository インターフェースで GORM、Ent、MongoDB、ClickHouse、Apache Doris、Elasticsearch、OpenSearch、Meilisearch、Typesense、Qdrant、Milvus、Weaviate、Neo4j、InfluxDB、Cassandra の15のデータエンジンをカバー — 反復的なボイラープレートに別れを
+- **統一データアクセスレイヤー**：単一のジェネリック Repository インターフェースで GORM、Ent、MongoDB、ClickHouse、Apache Doris、Elasticsearch、OpenSearch、Meilisearch、Typesense、Chroma、Qdrant、Milvus、Weaviate、Neo4j、InfluxDB、Cassandra の16のデータエンジンをカバー — 反復的なボイラープレートに別れを
 - **3つのページネーション戦略**：Offset / Page / Token の3つのページネーションモードで、伝統的な Web ページングから無限スクロールまで全シナリオをカバー
 - **構造化フィルタエンジン**：28 の演算子で AND/OR 多階層ネストをサポート、JSON と Google AIP の両方のフィルタ構文に対応、パラメータ化クエリで SQL インジェクションを防止
 - **Protocol Buffers 契約**：Protobuf で標準化されたページネーション、フィルタリング、ソート定義 — gRPC マイクロサービスに最適な適合、インターフェース即ドキュメント
@@ -49,6 +49,7 @@
 | [OpenSearch](./opensearch) | 検索エンジン | ✅ | Elasticsearch オープンソース代替、ベクトル検索、セキュリティ分析 |
 | [Meilisearch](./meilisearch) | 検索エンジン | ✅ | すぐに使えるフルテキスト検索、ハイライト結果、ファセット分布、非同期タスクの同期化 |
 | [Typesense](./typesense) | 検索エンジン | ✅ | タイポ許容フルテキスト検索、スキーマファースト、ネイティブなフィルタ更新・削除 |
+| [Chroma](./chroma) | ベクトル DB | ✅ | AI ネイティブベクトル検索、ドキュメント+メタデータ混合フィルタ、行単位テナント分離 |
 | [Qdrant](./qdrant) | ベクトル DB | ✅ | RAG 検索、意味検索、レコメンド recall、マルチテナントベクトル分離 |
 | [Milvus](./milvus) | ベクトル DB | ✅ | RAG 検索、意味検索、レコメンド recall、マルチテナントベクトル分離 |
 | [Weaviate](./weaviate) | ベクトル DB | ✅ | RAG 検索、意味検索、マルチテナントベクトル分離（GraphQL 検索） |
@@ -104,6 +105,7 @@ graph TB
         OS["OpenSearch"]
         Meili["Meilisearch"]
         TS["Typesense"]
+        Chroma["Chroma"]
         Qdrant["Qdrant"]
         Milvus["Milvus"]
         Weaviate["Weaviate"]
@@ -145,6 +147,7 @@ go-crud/
 ├── elasticsearch/                # Elasticsearch クライアントとユーティリティ
 ├── meilisearch/                  # Meilisearch データアクセス層 (フルテキスト検索 · ジェネリックリポジトリ · テナント分離)
 ├── typesense/                    # Typesense データアクセス層 (フルテキスト検索 · ジェネリックリポジトリ · テナント分離)
+├── chroma/                       # Chroma データアクセス層 (ベクトル検索 · ジェネリックリポジトリ · テナント分離)
 ├── opensearch/                   # OpenSearch クライアントとユーティリティ
 ├── qdrant/                       # Qdrant データアクセスレイヤー (ベクトル検索 · テナント分離)
 ├── milvus/                       # Milvus データアクセスレイヤー (ベクトル検索 · テナント分離)
@@ -420,7 +423,7 @@ result, _ := repo.ListWithPaging(ctx, db, &paginationV1.PagingRequest{
 
 | 機能 | go-crud | 手書き Repository | 他の CRUD ライブラリ |
 |------|---------|-------------------|---------------------|
-| マルチエンジン統一 API | ✅ 15エンジン | ❌ 各エンジンを手書き | ❌ 通常1エンジンのみ |
+| マルチエンジン統一 API | ✅ 16エンジン | ❌ 各エンジンを手書き | ❌ 通常1エンジンのみ |
 | ジェネリック型安全性 | ✅ DTO ↔ Entity 双方向マッピング | ⚠️ 実装次第 | ⚠️ 部分的 |
 | Protocol Buffers 契約 | ✅ 標準化されたインターフェース定義 | ❌ | ❌ |
 | 構造化フィルタエンジン | ✅ 28 演算子 + AND/OR ネスト | ❌ | ⚠️ 基本フィルタリング |
