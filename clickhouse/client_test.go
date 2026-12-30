@@ -3,6 +3,7 @@ package clickhouse
 import (
 	"context"
 	"fmt"
+	"os"
 	"testing"
 	"time"
 
@@ -20,10 +21,13 @@ type Candle struct {
 	Volume    *float64   `json:"volume" ch:"volume"`
 }
 
-// requireService skips the test when running in -short mode or when the backing
-// ClickHouse service is unreachable, so hermetic test runs stay green.
+// requireService skips the test unless integration mode is enabled (KRATOS_IT)
+// or in -short mode, to keep hermetic runs green.
 func requireService(t *testing.T) {
 	t.Helper()
+	if os.Getenv("KRATOS_IT") == "" {
+		t.Skip("skipping integration test: requires a live server; set KRATOS_IT to enable")
+	}
 	if testing.Short() {
 		t.Skip("skipping ClickHouse integration test in -short mode")
 	}
