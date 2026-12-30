@@ -13,8 +13,8 @@ replace github.com/tx7do/go-crud => ../
 require (
 	github.com/stretchr/testify v1.11.1
 	github.com/tx7do/go-crud/api v0.0.7
-	github.com/tx7do/go-crud/pagination v0.0.0-00010101000000-000000000000
-	github.com/tx7do/go-crud/viewer v0.0.0-00010101000000-000000000000
+	github.com/tx7do/go-crud/pagination v0.1.1
+	github.com/tx7do/go-crud/viewer v0.0.10
 	github.com/tx7do/go-utils v1.1.46
 	github.com/tx7do/go-utils/mapper v0.0.4
 	github.com/tx7do/go-wind v0.0.3

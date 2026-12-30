@@ -1,7 +1,7 @@
 <p align="center">
   <h1 align="center">go-crud · 通用数据访问层工具库</h1>
   <p align="center">
-    <strong>一套泛型 Repository 接口，统一驾驭 16 种数据存储引擎</strong>
+    <strong>一套泛型 Repository 接口，统一驾驭 17 种数据存储引擎</strong>
   </p>
   <p align="center">
     <em>让数据操作不再是重复劳动，让每一行代码都聚焦业务价值</em>
@@ -23,7 +23,7 @@
 
 ## 项目亮点
 
-- **统一数据访问层**：一套泛型 Repository 接口，覆盖 GORM、Ent、MongoDB、ClickHouse、Apache Doris、Elasticsearch、OpenSearch、Meilisearch、Typesense、Chroma、Qdrant、Milvus、Weaviate、Neo4j、InfluxDB、Cassandra 十六大数据引擎，告别重复 Boilerplate
+- **统一数据访问层**：一套泛型 Repository 接口，覆盖 GORM、Ent、MongoDB、ClickHouse、Apache Doris、Elasticsearch、OpenSearch、Meilisearch、Typesense、Chroma、Qdrant、Milvus、Weaviate、Neo4j、NebulaGraph、InfluxDB、Cassandra 十七大数据引擎，告别重复 Boilerplate
 - **三种分页策略**：Offset / Page / Token 三种分页模式，从传统 Web 分页到无限滚动，全场景覆盖
 - **结构化过滤引擎**：28 种操作符，支持 AND/OR 多层嵌套，同时兼容 JSON 与 Google AIP 两种过滤语法，参数化查询杜绝 SQL 注入
 - **Protocol Buffers 契约**：基于 Protobuf 定义标准化的分页、过滤、排序协议，天然适配 gRPC 微服务架构，接口即文档
@@ -54,6 +54,7 @@
 | [Milvus](./milvus) | 向量数据库 | ✅ | RAG 检索、语义搜索、推荐召回、多租户向量隔离 |
 | [Weaviate](./weaviate) | 向量数据库 | ✅ | RAG 检索、语义搜索、多租户向量隔离（GraphQL 检索） |
 | [Neo4j](./neo4j) | 图数据库 | ✅ | 节点 CRUD、属性级多租户（label 即表、element id 即行身份） |
+| [NebulaGraph](./nebula) | 图数据库 | ✅ | 节点 CRUD、属性级多租户（tag 即表、VID 即行身份） |
 | [InfluxDB](./influxdb) | 时序数据库 | ✅ | IoT 监控、DevOps 指标、时序数据分析 |
 | [Cassandra](./cassandra) | 宽列数据库 | ✅ | 高可用写入、跨数据中心复制、行级多租户（ScyllaDB 直连兼容） |
 
@@ -110,6 +111,7 @@ graph TB
         Milvus["Milvus"]
         Weaviate["Weaviate"]
         Neo4j["Neo4j"]
+        Nebula["NebulaGraph"]
         Influx["InfluxDB"]
         Cassandra["Cassandra"]
     end
@@ -153,6 +155,7 @@ go-crud/
 ├── milvus/                       # Milvus 数据访问层 (向量检索 · 租户隔离)
 ├── weaviate/                     # Weaviate 数据访问层 (向量检索 · 租户隔离)
 ├── neo4j/                        # Neo4j 数据访问层 (节点 CRUD · 属性级租户)
+├── nebula/                       # NebulaGraph 数据访问层 (节点 CRUD · nGQL 转义 · 属性级租户)
 ├── influxdb/                     # InfluxDB 数据访问层 (Flux 查询)
 ├── cassandra/                    # Cassandra 数据访问层 (裸 CQL 执行器 · 泛型仓库 · 租户隔离)
 ```
@@ -290,7 +293,7 @@ res, err := repo.SearchByVector(ctx, q)
 | OLAP 引擎 | ClickHouse / Apache Doris | 列式存储，极致分析性能 |
 | 搜索引擎 | Elasticsearch / OpenSearch | 全文检索与数据分析 |
 | 向量数据库 | Qdrant / Milvus / Weaviate | 向量检索与多租户向量隔离 |
-| 图数据库 | Neo4j | 属性图存储与 Cypher 查询 |
+| 图数据库 | Neo4j / NebulaGraph | 属性图存储与 Cypher / nGQL 查询 |
 | 时序数据库 | InfluxDB | 时序数据采集与分析 |
 | 宽列数据库 | Cassandra | 高可用宽列存储，ScyllaDB 直连兼容 |
 | 缓存 | Redis | 内存数据库，防击穿保护 |
@@ -319,6 +322,7 @@ go get github.com/tx7do/go-crud/qdrant        # Qdrant
 go get github.com/tx7do/go-crud/milvus        # Milvus
 go get github.com/tx7do/go-crud/weaviate      # Weaviate
 go get github.com/tx7do/go-crud/neo4j         # Neo4j
+go get github.com/tx7do/go-crud/nebula        # NebulaGraph
 go get github.com/tx7do/go-crud/influxdb      # InfluxDB
 go get github.com/tx7do/go-crud/cassandra     # Cassandra
 ```
@@ -423,7 +427,7 @@ result, _ := repo.ListWithPaging(ctx, db, &paginationV1.PagingRequest{
 
 | 特性 | go-crud | 纯手写 Repository | 其他 CRUD 库 |
 |------|---------|-------------------|-------------|
-| 多引擎统一 API | ✅ 16 种引擎 | ❌ 每种手写 | ❌ 通常只支持一种 |
+| 多引擎统一 API | ✅ 17 种引擎 | ❌ 每种手写 | ❌ 通常只支持一种 |
 | 泛型类型安全 | ✅ DTO ↔ Entity 双向映射 | ⚠️ 视实现而定 | ⚠️ 部分支持 |
 | Protocol Buffers 契约 | ✅ 标准化接口定义 | ❌ | ❌ |
 | 结构化过滤引擎 | ✅ 28 操作符 + AND/OR 嵌套 | ❌ | ⚠️ 基础过滤 |
@@ -436,7 +440,7 @@ result, _ := repo.ListWithPaging(ctx, db, &paginationV1.PagingRequest{
 | 搜索引擎支持 | ✅ Elasticsearch + OpenSearch | ❌ | ❌ |
 | 时序数据库支持 | ✅ InfluxDB | ❌ | ❌ |
 | 向量数据库支持 | ✅ Qdrant + Milvus + Weaviate（另有 pgvector / Atlas / ES kNN） | ❌ | ❌ |
-| 图数据库支持 | ✅ Neo4j | ❌ | ❌ |
+| 图数据库支持 | ✅ Neo4j / NebulaGraph | ❌ | ❌ |
 | 宽列数据库支持 | ✅ Cassandra（ScyllaDB 直连兼容） | ❌ | ❌ |
 
 ---

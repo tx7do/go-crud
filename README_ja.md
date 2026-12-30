@@ -1,7 +1,7 @@
 <p align="center">
   <h1 align="center">go-crud · ユニバーサルデータアクセスレイヤーツールキット</h1>
   <p align="center">
-    <strong>単一のジェネリック Repository インターフェースで16のデータストレージエンジンを統一</strong>
+    <strong>単一のジェネリック Repository インターフェースで17のデータストレージエンジンを統一</strong>
   </p>
   <p align="center">
     <em>ボイラープレートの繰り返しを終わりに — すべてのコード行をビジネス価値に集中</em>
@@ -23,7 +23,7 @@
 
 ## プロジェクトの特徴
 
-- **統一データアクセスレイヤー**：単一のジェネリック Repository インターフェースで GORM、Ent、MongoDB、ClickHouse、Apache Doris、Elasticsearch、OpenSearch、Meilisearch、Typesense、Chroma、Qdrant、Milvus、Weaviate、Neo4j、InfluxDB、Cassandra の16のデータエンジンをカバー — 反復的なボイラープレートに別れを
+- **統一データアクセスレイヤー**：単一のジェネリック Repository インターフェースで GORM、Ent、MongoDB、ClickHouse、Apache Doris、Elasticsearch、OpenSearch、Meilisearch、Typesense、Chroma、Qdrant、Milvus、Weaviate、Neo4j、NebulaGraph、InfluxDB、Cassandra の17のデータエンジンをカバー — 反復的なボイラープレートに別れを
 - **3つのページネーション戦略**：Offset / Page / Token の3つのページネーションモードで、伝統的な Web ページングから無限スクロールまで全シナリオをカバー
 - **構造化フィルタエンジン**：28 の演算子で AND/OR 多階層ネストをサポート、JSON と Google AIP の両方のフィルタ構文に対応、パラメータ化クエリで SQL インジェクションを防止
 - **Protocol Buffers 契約**：Protobuf で標準化されたページネーション、フィルタリング、ソート定義 — gRPC マイクロサービスに最適な適合、インターフェース即ドキュメント
@@ -54,6 +54,7 @@
 | [Milvus](./milvus) | ベクトル DB | ✅ | RAG 検索、意味検索、レコメンド recall、マルチテナントベクトル分離 |
 | [Weaviate](./weaviate) | ベクトル DB | ✅ | RAG 検索、意味検索、マルチテナントベクトル分離（GraphQL 検索） |
 | [Neo4j](./neo4j) | グラフ DB | ✅ | ノード CRUD、プロパティ単位マルチテナント（label=テーブル、element id=行識別子） |
+| [NebulaGraph](./nebula) | グラフ DB | ✅ | ノード CRUD、プロパティ単位マルチテナント（tag=テーブル、VID=行識別子） |
 | [InfluxDB](./influxdb) | 時系列 DB | ✅ | IoT モニタリング、DevOps メトリクス、時系列データ分析 |
 | [Cassandra](./cassandra) | ワイドカラム DB | ✅ | 高可用性書き込み、クロスデータセンターレプリケーション、行単位マルチテナント（ScyllaDB 直接接続互換） |
 
@@ -110,6 +111,7 @@ graph TB
         Milvus["Milvus"]
         Weaviate["Weaviate"]
         Neo4j["Neo4j"]
+        Nebula["NebulaGraph"]
         Influx["InfluxDB"]
         Cassandra["Cassandra"]
     end
@@ -153,6 +155,7 @@ go-crud/
 ├── milvus/                       # Milvus データアクセスレイヤー (ベクトル検索 · テナント分離)
 ├── weaviate/                     # Weaviate データアクセスレイヤー (ベクトル検索 · テナント分離)
 ├── neo4j/                        # Neo4j データアクセスレイヤー (ノード CRUD · プロパティ単位テナント)
+├── nebula/                       # NebulaGraph データアクセスレイヤー (ノード CRUD · nGQL エスケープ · プロパティ単位テナント)
 ├── influxdb/                     # InfluxDB データアクセス層 (Flux クエリ)
 ├── cassandra/                    # Cassandra データアクセス層 (素の CQL エグゼキュータ · ジェネリックリポジトリ · テナント分離)
 ```
@@ -290,7 +293,7 @@ Protobuf で定義された構造化フィルタエンジン、28 の演算子�
 | OLAP エンジン | ClickHouse / Apache Doris | カラムナストレージ、極致の分析パフォーマンス |
 | 検索エンジン | Elasticsearch / OpenSearch | フルテキスト検索とデータ分析 |
 | ベクトル DB | Qdrant / Milvus / Weaviate | ベクトル検索とマルチテナント分離 |
-| グラフ DB | Neo4j | プロパティグラフストレージと Cypher クエリ |
+| グラフ DB | Neo4j / NebulaGraph | プロパティグラフストレージと Cypher / nGQL クエリ |
 | 時系列 DB | InfluxDB | 時系列データ収集と分析 |
 | ワイドカラム DB | Cassandra | 高可用ワイドカラムストレージ、ScyllaDB 直接接続互換 |
 | キャッシュ | Redis | スタンピード保護付きインメモリデータストア |
@@ -319,6 +322,7 @@ go get github.com/tx7do/go-crud/qdrant        # Qdrant
 go get github.com/tx7do/go-crud/milvus        # Milvus
 go get github.com/tx7do/go-crud/weaviate      # Weaviate
 go get github.com/tx7do/go-crud/neo4j         # Neo4j
+go get github.com/tx7do/go-crud/nebula        # NebulaGraph
 go get github.com/tx7do/go-crud/influxdb      # InfluxDB
 go get github.com/tx7do/go-crud/cassandra     # Cassandra
 ```
@@ -423,7 +427,7 @@ result, _ := repo.ListWithPaging(ctx, db, &paginationV1.PagingRequest{
 
 | 機能 | go-crud | 手書き Repository | 他の CRUD ライブラリ |
 |------|---------|-------------------|---------------------|
-| マルチエンジン統一 API | ✅ 16エンジン | ❌ 各エンジンを手書き | ❌ 通常1エンジンのみ |
+| マルチエンジン統一 API | ✅ 17エンジン | ❌ 各エンジンを手書き | ❌ 通常1エンジンのみ |
 | ジェネリック型安全性 | ✅ DTO ↔ Entity 双方向マッピング | ⚠️ 実装次第 | ⚠️ 部分的 |
 | Protocol Buffers 契約 | ✅ 標準化されたインターフェース定義 | ❌ | ❌ |
 | 構造化フィルタエンジン | ✅ 28 演算子 + AND/OR ネスト | ❌ | ⚠️ 基本フィルタリング |
@@ -436,7 +440,7 @@ result, _ := repo.ListWithPaging(ctx, db, &paginationV1.PagingRequest{
 | 検索エンジンサポート | ✅ Elasticsearch + OpenSearch | ❌ | ❌ |
 | 時系列 DB サポート | ✅ InfluxDB | ❌ | ❌ |
 | ベクトル DB サポート | ✅ Qdrant + Milvus + Weaviate（pgvector / Atlas / ES kNN も対応） | ❌ | ❌ |
-| グラフ DB サポート | ✅ Neo4j | ❌ | ❌ |
+| グラフ DB サポート | ✅ Neo4j / NebulaGraph | ❌ | ❌ |
 | ワイドカラム DB サポート | ✅ Cassandra（ScyllaDB 直接接続互換） | ❌ | ❌ |
 
 ---

@@ -374,6 +374,8 @@ func inFilter(field string, values []any) chroma.WhereClause {
 			allString, allFloat = false, false
 		case float64, float32:
 			allString, allInt = false, false
+		default:
+			allString, allInt, allFloat = false, false, false
 		}
 	}
 	if allString && len(values) > 0 {

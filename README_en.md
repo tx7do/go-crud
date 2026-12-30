@@ -1,7 +1,7 @@
 <p align="center">
   <h1 align="center">go-crud · Universal Data Access Layer Toolkit</h1>
   <p align="center">
-    <strong>A single generic Repository interface to unify 16 data storage engines</strong>
+    <strong>A single generic Repository interface to unify 17 data storage engines</strong>
   </p>
   <p align="center">
     <em>Stop writing boilerplate — let every line of code focus on business value</em>
@@ -23,7 +23,7 @@
 
 ## Highlights
 
-- **Unified Data Access Layer**: A single generic Repository interface covering GORM, Ent, MongoDB, ClickHouse, Apache Doris, Elasticsearch, OpenSearch, Meilisearch, Typesense, Chroma, Qdrant, Milvus, Weaviate, Neo4j, InfluxDB, and Cassandra — sixteen data engines in total, say goodbye to repetitive boilerplate
+- **Unified Data Access Layer**: A single generic Repository interface covering GORM, Ent, MongoDB, ClickHouse, Apache Doris, Elasticsearch, OpenSearch, Meilisearch, Typesense, Chroma, Qdrant, Milvus, Weaviate, Neo4j, NebulaGraph, InfluxDB, and Cassandra — seventeen data engines in total, say goodbye to repetitive boilerplate
 - **Three Pagination Strategies**: Offset / Page / Token pagination modes for traditional web paging, RESTful APIs, and infinite-scroll scenarios
 - **Structured Filter Engine**: 28 operators with AND/OR multi-level nesting, supporting both JSON and Google AIP filter syntaxes with parameterized queries to prevent SQL injection
 - **Protocol Buffers Contract**: Standardized pagination, filtering, and sorting definitions via Protobuf — a natural fit for gRPC microservices; interfaces as documentation
@@ -54,6 +54,7 @@
 | [Milvus](./milvus) | Vector Database | ✅ | RAG retrieval, semantic search, recommendation recall, multi-tenant vector isolation |
 | [Weaviate](./weaviate) | Vector Database | ✅ | RAG retrieval, semantic search, multi-tenant vector isolation (GraphQL search) |
 | [Neo4j](./neo4j) | Graph Database | ✅ | Node CRUD, property-level multi-tenancy (label as table, element id as row identity) |
+| [NebulaGraph](./nebula) | Graph Database | ✅ | Node CRUD, property-level multi-tenancy (tag as table, VID as row identity) |
 | [InfluxDB](./influxdb) | Time-Series DB | ✅ | IoT monitoring, DevOps metrics, time-series data analytics |
 | [Cassandra](./cassandra) | Wide-Column DB | ✅ | High-availability writes, cross-datacenter replication, row-level multi-tenancy (direct ScyllaDB compatibility) |
 
@@ -110,6 +111,7 @@ graph TB
         Milvus["Milvus"]
         Weaviate["Weaviate"]
         Neo4j["Neo4j"]
+        Nebula["NebulaGraph"]
         Influx["InfluxDB"]
         Cassandra["Cassandra"]
     end
@@ -153,6 +155,7 @@ go-crud/
 ├── milvus/                       # Milvus data access layer (vector search · tenant isolation)
 ├── weaviate/                     # Weaviate data access layer (vector search · tenant isolation)
 ├── neo4j/                        # Neo4j data access layer (node CRUD · property-level tenancy)
+├── nebula/                       # NebulaGraph data access layer (node CRUD · nGQL escaping · property-level tenancy)
 ├── influxdb/                     # InfluxDB data access layer (Flux queries)
 ├── cassandra/                    # Cassandra data access layer (raw CQL executor · generic repository · tenant isolation)
 ```
@@ -290,7 +293,7 @@ Supports `AND` / `OR` multi-level nested combinations via `FilterExpr` for arbit
 | OLAP Engine | ClickHouse / Apache Doris | Columnar storage for extreme analytical performance |
 | Search Engine | Elasticsearch / OpenSearch | Full-text search and data analytics |
 | Vector DB | Qdrant / Milvus / Weaviate | Vector search with multi-tenant isolation |
-| Graph DB | Neo4j | Property graph storage with Cypher queries |
+| Graph DB | Neo4j / NebulaGraph | Property graph storage with Cypher / nGQL queries |
 | Time-Series DB | InfluxDB | Time-series data collection and analytics |
 | Wide-Column DB | Cassandra | Highly available wide-column storage, ScyllaDB compatible |
 | Cache | Redis | In-memory data store with stampede protection |
@@ -319,6 +322,7 @@ go get github.com/tx7do/go-crud/qdrant        # Qdrant
 go get github.com/tx7do/go-crud/milvus        # Milvus
 go get github.com/tx7do/go-crud/weaviate      # Weaviate
 go get github.com/tx7do/go-crud/neo4j         # Neo4j
+go get github.com/tx7do/go-crud/nebula        # NebulaGraph
 go get github.com/tx7do/go-crud/influxdb      # InfluxDB
 go get github.com/tx7do/go-crud/cassandra     # Cassandra
 ```
@@ -423,7 +427,7 @@ result, _ := repo.ListWithPaging(ctx, db, &paginationV1.PagingRequest{
 
 | Feature | go-crud | Hand-written Repository | Other CRUD Libraries |
 |---------|---------|------------------------|---------------------|
-| Multi-engine unified API | ✅ 16 engines | ❌ Write each manually | ❌ Usually one engine |
+| Multi-engine unified API | ✅ 17 engines | ❌ Write each manually | ❌ Usually one engine |
 | Generic type safety | ✅ Bidirectional DTO ↔ Entity mapping | ⚠️ Varies | ⚠️ Partial |
 | Protocol Buffers contract | ✅ Standardized interface definitions | ❌ | ❌ |
 | Structured filter engine | ✅ 28 operators + AND/OR nesting | ❌ | ⚠️ Basic filtering |
@@ -436,7 +440,7 @@ result, _ := repo.ListWithPaging(ctx, db, &paginationV1.PagingRequest{
 | Search engine support | ✅ Elasticsearch + OpenSearch | ❌ | ❌ |
 | Time-series DB support | ✅ InfluxDB | ❌ | ❌ |
 | Vector DB support | ✅ Qdrant + Milvus + Weaviate (plus pgvector / Atlas / ES kNN) | ❌ | ❌ |
-| Graph DB support | ✅ Neo4j | ❌ | ❌ |
+| Graph DB support | ✅ Neo4j / NebulaGraph | ❌ | ❌ |
 | Wide-column DB support | ✅ Cassandra (direct ScyllaDB compatibility) | ❌ | ❌ |
 
 ---
