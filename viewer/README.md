@@ -1,5 +1,7 @@
 # Viewer Package
 
+[![codecov](https://codecov.io/gh/tx7do/go-crud/graph/badge.svg?token=UJ6GE6WMNE)](https://codecov.io/gh/tx7do/go-crud)
+
 查看者（Viewer）上下文管理包，提供统一的身份认证、权限控制和数据范围隔离功能。这是 go-crud 项目的安全和权限基础设施层，用于在多租户系统中实现细粒度的访问控制。
 
 ## 特性

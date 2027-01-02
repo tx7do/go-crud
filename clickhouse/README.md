@@ -1,5 +1,7 @@
 # ClickHouse Package
 
+[![codecov](https://codecov.io/gh/tx7do/go-crud/graph/badge.svg?token=UJ6GE6WMNE)](https://codecov.io/gh/tx7do/go-crud)
+
 基于 [ClickHouse](https://clickhouse.com/) 的列式数据库访问层封装，提供完整的数据写入、查询、分页、过滤和批量插入功能。
 
 ## 特性

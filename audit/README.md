@@ -1,5 +1,7 @@
 # Audit Package
 
+[![codecov](https://codecov.io/gh/tx7do/go-crud/graph/badge.svg?token=UJ6GE6WMNE)](https://codecov.io/gh/tx7do/go-crud)
+
 统一的审计日志接口和数据结构，为数据访问层提供标准化的操作审计功能。
 
 ## 概述

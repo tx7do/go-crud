@@ -1,5 +1,7 @@
 # Typesense Package
 
+[![codecov](https://codecov.io/gh/tx7do/go-crud/graph/badge.svg?token=UJ6GE6WMNE)](https://codecov.io/gh/tx7do/go-crud)
+
 基于官方 `github.com/typesense/typesense-go/v4` 的 Typesense 数据访问层封装，
 与 entgo / gorm / mongodb / meilisearch 等模块同级的泛型 DAL 封装。
 

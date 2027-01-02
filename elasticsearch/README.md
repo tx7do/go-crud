@@ -1,5 +1,7 @@
 # ElasticSearch
 
+[![codecov](https://codecov.io/gh/tx7do/go-crud/graph/badge.svg?token=UJ6GE6WMNE)](https://codecov.io/gh/tx7do/go-crud)
+
 ## 什么是 ElasticSearch
 
 ElasticSearch（简称 ES）是一个**基于 Lucene 构建的开源、分布式、高可扩展、近实时的搜索引擎与数据分析引擎**。

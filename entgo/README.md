@@ -1,5 +1,7 @@
 # Ent.go Package
 
+[![codecov](https://codecov.io/gh/tx7do/go-crud/graph/badge.svg?token=UJ6GE6WMNE)](https://codecov.io/gh/tx7do/go-crud)
+
 基于 [Ent](https://ent.ariga.io/) 的通用数据访问层封装，提供完整的 CRUD 操作、分页、过滤、排序、树形查询和缓存功能。
 
 ## 特性

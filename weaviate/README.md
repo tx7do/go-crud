@@ -1,5 +1,7 @@
 # Weaviate Package
 
+[![codecov](https://codecov.io/gh/tx7do/go-crud/graph/badge.svg?token=UJ6GE6WMNE)](https://codecov.io/gh/tx7do/go-crud)
+
 基于官方 `github.com/weaviate/weaviate-go-client/v4` 的 Weaviate 数据访问层，
 与 entgo / gorm / mongodb 等模块同级的泛型 DAL 封装。
 

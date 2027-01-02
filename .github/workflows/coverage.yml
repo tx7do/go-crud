@@ -1,0 +1,59 @@
+# 全模块单测 + 覆盖率上传 Codecov
+#
+# 本仓库是多模块仓库（每个子目录一个 go.mod），因此按 Makefile 的 test 目标
+# 逐模块跑测试，并为每个模块生成独立的 coverprofile（-coverpkg=./... 保证
+# 跨包统计准确），最后把 coverage/*.out 一起上传给 Codecov 合并展示。
+# 集成测试通过 KRATOS_IT 门禁与 -short 自行跳过，CI 只跑纯单测。
+
+name: Tests & Coverage
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  coverage:
+    name: Unit tests & coverage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.11'
+
+      - name: Run unit tests with coverage (all modules)
+        run: |
+          set -euo pipefail
+          mkdir -p coverage
+          status=0
+          dirs=$(find . -name go.mod -not -path './.git/*' | sed 's,/go\.mod$,,; s,^\./,,; s,^\.$,root,' | sort)
+          for mod in $dirs; do
+            if [ "$mod" = "root" ]; then cd_path="."; else cd_path="$mod"; fi
+            name=$(echo "$mod" | tr '/' '_')
+            echo "==> testing ${mod}"
+            if ! (cd "$cd_path" && go test -count=1 -short -coverpkg=./... -coverprofile="cover_${name}.out" ./...); then
+              status=1
+            fi
+            # 纯占位模块（如根模块）没有可测包时不会生成 profile，跳过即可
+            if [ -f "$cd_path/cover_${name}.out" ]; then
+              mv "$cd_path/cover_${name}.out" "coverage/cover_${name}.out"
+            fi
+          done
+          ls -la coverage/
+          exit $status
+
+      - name: Upload coverage reports to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: coverage/*.out
+          flags: unittests
+          fail_ci_if_error: true

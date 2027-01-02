@@ -1,5 +1,7 @@
 # vector
 
+[![codecov](https://codecov.io/gh/tx7do/go-crud/graph/badge.svg?token=UJ6GE6WMNE)](https://codecov.io/gh/tx7do/go-crud)
+
 跨引擎统一的**向量检索契约**（RAG / 语义检索场景）。
 
 本模块只承载类型与纯函数，**不依赖任何数据库驱动**，供 go-crud 各引擎模块按需引入，把同一份 `Query` 映射到各自的底层语法：

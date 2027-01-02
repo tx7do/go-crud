@@ -13,6 +13,7 @@ require (
 	github.com/tx7do/go-crud/viewer v0.0.9
 	github.com/tx7do/go-utils/mapper v0.0.4
 	github.com/tx7do/go-wind v0.0.3
+	google.golang.org/grpc v1.86.0
 )
 
 require (
@@ -22,6 +23,5 @@ require (
 	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261221170044-6871568f69e5 // indirect
-	google.golang.org/grpc v1.86.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 )

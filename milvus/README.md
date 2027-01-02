@@ -1,5 +1,7 @@
 # Milvus Package
 
+[![codecov](https://codecov.io/gh/tx7do/go-crud/graph/badge.svg?token=UJ6GE6WMNE)](https://codecov.io/gh/tx7do/go-crud)
+
 基于官方 `github.com/milvus-io/milvus-sdk-go/v2`（classic，gRPC）的
 Milvus 数据访问层，与 entgo / gorm / mongodb 等模块同级的泛型 DAL 封装。
 

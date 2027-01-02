@@ -8,6 +8,7 @@ replace github.com/tx7do/go-crud/pagination => ../pagination
 
 require (
 	github.com/InfluxCommunity/influxdb3-go/v2 v2.17.0
+	github.com/apache/arrow-go/v18 v18.9.0
 	github.com/stretchr/testify v1.12.1
 	github.com/tx7do/go-crud/api v0.0.7
 	github.com/tx7do/go-crud/pagination v0.1.0
@@ -19,7 +20,6 @@ require (
 )
 
 require (
-	github.com/apache/arrow-go/v18 v18.9.0 // indirect
 	github.com/frankban/quicktest v1.14.0 // indirect
 	github.com/goccy/go-json v0.12.0 // indirect
 	github.com/google/flatbuffers v26.12.11+incompatible // indirect

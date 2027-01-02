@@ -1,5 +1,7 @@
 # Meilisearch Package
 
+[![codecov](https://codecov.io/gh/tx7do/go-crud/graph/badge.svg?token=UJ6GE6WMNE)](https://codecov.io/gh/tx7do/go-crud)
+
 基于官方 `github.com/meilisearch/meilisearch-go` 的 Meilisearch 数据访问层封装，
 与 entgo / gorm / mongodb 等模块同级的泛型 DAL 封装。
 

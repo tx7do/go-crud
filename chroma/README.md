@@ -1,5 +1,7 @@
 # Chroma Package
 
+[![codecov](https://codecov.io/gh/tx7do/go-crud/graph/badge.svg?token=UJ6GE6WMNE)](https://codecov.io/gh/tx7do/go-crud)
+
 基于官方 Go 客户端 [chroma-go](https://github.com/amikos-tech/chroma-go) 的
 [Chroma](https://www.trychroma.com) 向量数据库访问层封装，与 qdrant / milvus /
 weaviate 等模块同级的泛型 DAL 封装。

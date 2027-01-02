@@ -1,5 +1,7 @@
 # API Package
 
+[![codecov](https://codecov.io/gh/tx7do/go-crud/graph/badge.svg?token=UJ6GE6WMNE)](https://codecov.io/gh/tx7do/go-crud)
+
 统一的分页、过滤、排序 Protocol Buffers 定义，为所有数据访问层提供标准化的请求和响应结构。
 
 ## 概述

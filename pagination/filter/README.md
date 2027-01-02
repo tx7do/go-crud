@@ -1,5 +1,7 @@
 ﻿# 分页过滤条件解析器
 
+[![codecov](https://codecov.io/gh/tx7do/go-crud/graph/badge.svg?token=UJ6GE6WMNE)](https://codecov.io/gh/tx7do/go-crud)
+
 ## 介绍
 
 分页过滤条件解析器是一款用于处理分页请求中过滤参数的工具，核心能力是将前端传递的过滤条件转换为后端可识别的查询逻辑，从而实现数据的精准筛选与分页展示。

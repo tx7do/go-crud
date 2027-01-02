@@ -1,5 +1,7 @@
 # Cache Package
 
+[![codecov](https://codecov.io/gh/tx7do/go-crud/graph/badge.svg?token=UJ6GE6WMNE)](https://codecov.io/gh/tx7do/go-crud)
+
 通用缓存支持包，提供基于 Redis 的高性能缓存解决方案，内置防击穿（SingleFlight）机制和指标收集功能。
 
 ## 特性

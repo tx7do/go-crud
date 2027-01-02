@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="README.md">中文</a> · <a href="README_en.md">English</a> · <a href="README_ja.md">日本語</a>
+  <a href="README_zh.md">中文</a> · <a href="README.md">English</a> · <a href="README_ja.md">日本語</a>
 </p>
 
 <p align="center">
@@ -17,6 +17,7 @@
   <img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="License" />
   <img src="https://img.shields.io/badge/PRs-Welcome-brightgreen?style=flat-square" alt="PRs Welcome" />
   <img src="https://pkg.go.dev/badge/github.com/tx7do/go-crud.svg" alt="Go Reference" />
+  <a href="https://codecov.io/gh/tx7do/go-crud"><img src="https://codecov.io/gh/tx7do/go-crud/graph/badge.svg?token=UJ6GE6WMNE" alt="codecov" /></a>
 </p>
 
 ---

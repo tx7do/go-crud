@@ -1,5 +1,7 @@
 # nebula
 
+[![codecov](https://codecov.io/gh/tx7do/go-crud/graph/badge.svg?token=UJ6GE6WMNE)](https://codecov.io/gh/tx7do/go-crud)
+
 基于 [NebulaGraph](https://nebula-graph.com.cn) v3 的图数据库数据访问层封装（官方 Go 客户端 `github.com/vesoft-inc/nebula-go/v3`），提供节点 CRUD（tag 即表、VID 即行身份）、属性级多租户隔离与 nGQL 字面量转义防护。
 
 ## 特性

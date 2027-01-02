@@ -1,5 +1,7 @@
 # Cassandra Package
 
+[![codecov](https://codecov.io/gh/tx7do/go-crud/graph/badge.svg?token=UJ6GE6WMNE)](https://codecov.io/gh/tx7do/go-crud)
+
 基于 [gocql](https://github.com/gocql/gocql) 的 Cassandra 数据访问层，与
 entgo / gorm / mongodb 等模块同级的泛型 DAL 封装。
 

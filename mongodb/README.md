@@ -1,5 +1,7 @@
 # MongoDB Package
 
+[![codecov](https://codecov.io/gh/tx7do/go-crud/graph/badge.svg?token=UJ6GE6WMNE)](https://codecov.io/gh/tx7do/go-crud)
+
 基于 [MongoDB](https://www.mongodb.com/) 的文档数据库访问层封装，提供完整的数据写入、查询、分页、过滤和排序功能。
 
 ## 特性

@@ -1,5 +1,7 @@
 # OpenSearch
 
+[![codecov](https://codecov.io/gh/tx7do/go-crud/graph/badge.svg?token=UJ6GE6WMNE)](https://codecov.io/gh/tx7do/go-crud)
+
 ## 什么是 OpenSearch
 
 OpenSearch 是基于 **Apache Lucene** 构建的**开源、分布式、高可扩展的搜索与数据分析引擎**，由 AWS 于 2021 年从 Elasticsearch

@@ -1,5 +1,7 @@
 # Pagination Package
 
+[![codecov](https://codecov.io/gh/tx7do/go-crud/graph/badge.svg?token=UJ6GE6WMNE)](https://codecov.io/gh/tx7do/go-crud)
+
 分页、过滤和排序的核心工具包，提供统一的分页接口、灵活的过滤表达式解析和多种排序格式转换。这是 go-crud 项目的基础设施层，被所有数据访问层包（GORM、Entgo、MongoDB、ClickHouse、Doris 等）使用。
 
 ## 特性
